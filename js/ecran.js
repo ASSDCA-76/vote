@@ -31,9 +31,13 @@
       <h2 style="margin-top:4vh">${q.atteint ? '✔ Quorum atteint' : 'Quorum : ' + q.seuil + ' voix nécessaires'}${q.clos ? ' · émargement clôturé' : ''}</h2>`, E);
     if (v === 'questions') return vue(`<p class="k">Questions diverses</p>${E.parole ? `<h2>La parole est à</h2><h1>${esc(E.parole.auteur)}</h1><h2 style="opacity:.8">${esc(E.parole.theme)}</h2>` : '<h1>Questions diverses</h1>'}
       <h2 style="margin-top:4vh;opacity:.8">${E.attente} question(s) en attente · posez la vôtre depuis votre téléphone</h2>`, E);
-    if (v === 'bilan') return vue(`<p class="k">Bilan des votes</p><h1>Résultats de l’assemblée</h1><div style="margin-top:2vh">${(E.bilan || []).map(x => {
-        if (x.type === 'simple') { const s = R.simple(x.resultats); return `<div class="l"><span class="n" style="width:auto;flex:1">${x.ordre}. ${esc(x.titre)}</span><b class="${s.adoptee ? 'elu' : ''}">${s.adoptee ? '✔ Adoptée' : '✖ Rejetée'}</b></div>`; }
-        const e = R.election(x.resultats, x.nb_choix); return `<div class="l"><span class="n" style="width:auto;flex:1">${x.ordre}. ${esc(x.titre)}</span><b class="elu">${e.classement.filter(o => o.elu).map(o => esc(o.libelle)).join(', ')}</b></div>`;
+    if (v === 'bilan') return vue(`<p class="k">Bilan des votes</p><h1>Résultats de l’assemblée</h1><div class="bilan">${(E.bilan || []).map(x => {
+        if (x.type === 'simple') {
+          const s = R.simple(x.resultats);
+          return `<div class="bl"><span class="t">${x.ordre}. ${esc(x.titre)}</span><span class="c">Pour <b>${s.pour}</b> · Contre <b>${s.contre}</b> · Abst. <b>${s.abst}</b></span><b class="d ${s.adoptee ? 'elu' : 'rej'}">${s.adoptee ? '✔ Adoptée' : '✖ Rejetée'}</b></div>`;
+        }
+        const e = R.election(x.resultats, x.nb_choix), elus = e.classement.filter(o => o.elu);
+        return `<div class="bl"><span class="t">${x.ordre}. ${esc(x.titre)}</span><span class="c">${elus.map(o => esc(o.libelle) + ' <b>' + o.voix + '</b>' + (o.anciennete ? ' (ancienneté)' : '')).join(' · ')}${e.blancs ? ' · blancs <b>' + e.blancs + '</b>' : ''}</span><b class="d elu">✔ ${elus.length} élu${elus.length > 1 ? 's' : ''}</b></div>`;
       }).join('') || '<h2>Aucun vote clos.</h2>'}</div>`, E);
     if (!r) return vue(`<p class="k">Assemblée générale</p><h1>${esc(E.titre)}</h1>`, E);
     const entete = `<p class="k">${r.essai ? 'Vote d’essai · non comptabilisé' : (r.type === 'election' ? 'Élection' : 'Résolution n° ' + r.ordre)}${r.secret ? ' · 🔒 scrutin secret' : ''}</p><h1>${esc(r.titre)}</h1>`;

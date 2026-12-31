@@ -7,7 +7,7 @@
 
   function squelette() {
     $page.innerHTML = `<div class="deux"><div>
-        <section class="carte"><img id="apercu" alt="Diapositive à l’écran"><div class="ligne" style="justify-content:space-between;margin-top:10px">
+        <section class="carte"><p id="lie" class="encadre petit" style="display:none;margin:0 0 8px"></p><img id="apercu" alt="Diapositive à l’écran"><div class="ligne" style="justify-content:space-between;margin-top:10px">
           <button class="btn geant clair" id="prec">◀ Précédente</button><span id="num" class="muted"></span><button class="btn geant" id="suiv">Suivante ▶</button></div>
           <div class="ligne" style="margin-top:10px" id="vues"></div></section>
         <section class="carte" id="quest"></section></div>
@@ -15,26 +15,53 @@
     document.getElementById('prec').onclick = () => aller(-1);
     document.getElementById('suiv').onclick = () => aller(1);
   }
-  async function act(fn, args, ok) { if (occupe) return; occupe = true; await S.faire(fn, args, ok); occupe = false; charger(); }
+  let seq = 0; // une lecture lancée avant une action est ignorée : elle écraserait la diapositive qui vient de changer
+  async function act(fn, args, ok) {
+    for (let k = 0; occupe && k < 50; k++) await new Promise(f => setTimeout(f, 100)); // attend la fin de l’action précédente au lieu d’ignorer l’appui
+    if (occupe) return; occupe = true; seq++; await S.faire(fn, args, ok); occupe = false; charger();
+  }
   function aller(pas) {
     const d = D.diapos; if (!d.length) return S.toast('Aucune diapositive chargée (régie > Écran et diapositives).', true);
-    const i = d.findIndex(x => x.id === D.config.diapo), n = Math.max(0, Math.min(d.length - 1, (i < 0 ? -1 : i) + pas));
-    act('admin_diapo', {i: d[n].id});
+    const vue = (D.config.ecran || {}).vue, i = d.findIndex(x => x.id === D.config.diapo);
+    if (vue === 'bilan') { if (pas < 0) { D.config.diapo = d[d.length - 1].id; D.config.ecran = {vue: 'diapo'}; rendre(); envoyerDiapo(); } return; }
+    const ouvert = D.resolutions.find(x => x.statut === 'ouvert');
+    if (ouvert && !confirm(`Le vote « ${ouvert.titre} » est encore ouvert. Changer de diapositive quand même ?`)) return;
+    // après la dernière diapositive : diapositive de bilan générée par l’application
+    if (pas > 0 && i === d.length - 1) return act('admin_ecran', {vue: {vue: 'bilan'}}, 'Bilan des votes à l’écran');
+    const n = Math.max(0, Math.min(d.length - 1, (i < 0 ? -1 : i) + pas));
+    // chaque appui compte : la position change tout de suite au pupitre, l’écran suit avec la dernière position demandée
+    D.config.diapo = d[n].id; D.config.ecran = {vue: 'diapo'}; rendre(); envoyerDiapo();
+  }
+  let attente = false;
+  async function envoyerDiapo() {
+    if (occupe) { attente = true; return; }
+    occupe = true; seq++;
+    do { attente = false; await S.faire('admin_diapo', {i: D.config.diapo}); } while (attente);
+    occupe = false; charger();
   }
   async function rendre() {
     const c = D.config, vue = (c.ecran || {}).vue, d = D.diapos, i = d.findIndex(x => x.id === c.diapo);
-    document.getElementById('num').textContent = d.length ? `Diapositive ${i + 1} / ${d.length}${vue !== 'diapo' ? ' · écran sur « ' + vue + ' »' : ''}` : 'Aucune diapositive';
-    document.getElementById('apercu').style.visibility = c.diapo ? 'visible' : 'hidden';
+    const rs = D.resolutions, lie = vue !== 'bilan' && i >= 0 && d[i].resolution_id ? rs.find(x => x.id === d[i].resolution_id) : null;
+    document.getElementById('num').innerHTML = !d.length ? 'Aucune diapositive' : vue === 'bilan' ? '<b>Diapositive finale : bilan des votes</b>'
+      : `Diapositive ${i + 1} / ${d.length}${vue !== 'diapo' ? ' · écran sur « ' + esc(vue) + ' »' : ''}`;
+    document.getElementById('suiv').textContent = vue === 'bilan' ? 'Fin' : i === d.length - 1 ? 'Bilan final ▶' : 'Suivante ▶';
+    document.getElementById('suiv').disabled = vue === 'bilan';
+    document.getElementById('apercu').style.visibility = c.diapo && vue !== 'bilan' ? 'visible' : 'hidden';
+    document.getElementById('lie').innerHTML = lie ? `🗳️ Diapositive de vote : <b>${esc(lie.titre)}</b>` : '';
+    document.getElementById('lie').style.display = lie ? '' : 'none';
     if (c.diapo && c.diapo !== imageId) { imageId = c.diapo; try { const im = await S.appel('admin_diapo_image', {i: c.diapo}); if (/^data:image\/(jpeg|png);base64,/.test(im || '')) document.getElementById('apercu').src = im; } catch (e) {} }
     document.getElementById('vues').innerHTML = [['diapo', 'Diapositives'], ['quorum', 'Quorum'], ['bilan', 'Bilan'], ['rebours', 'Compte à rebours']]
       .map(([k, l]) => `<button class="btn ${vue === k ? '' : 'clair'} petit" data-vue="${k}">${l}</button>`).join('');
     document.querySelectorAll('[data-vue]').forEach(b => b.onclick = () => act('admin_ecran', {vue: {vue: b.dataset.vue}}));
 
     // vote : en cours, sinon annoncé, sinon le prochain à venir ; le dernier clos reste visible.
-    const rs = D.resolutions, r = rs.find(x => x.statut === 'ouvert') || rs.find(x => x.statut === 'annonce') || rs.find(x => x.statut === 'brouillon');
-    const dernier = [...rs].filter(x => x.statut === 'clos').sort((a, b) => (b.clos_le || '').localeCompare(a.clos_le || ''))[0];
+    // la diapositive de vote désigne le vote à ouvrir ; sinon : en cours, annoncé, puis le prochain à venir
+    const enCours = rs.find(x => x.statut === 'ouvert');
+    const r = enCours || (lie && lie.statut !== 'clos' ? lie : null) || rs.find(x => x.statut === 'annonce') || rs.find(x => x.statut === 'brouillon');
+    const dernier = lie && lie.statut === 'clos' && !enCours ? lie : [...rs].filter(x => x.statut === 'clos').sort((a, b) => (b.clos_le || '').localeCompare(a.clos_le || ''))[0];
     let h = '<h2>Vote</h2>';
     if (r) {
+      if (lie && r === lie && r.statut !== 'ouvert') h += '<div class="alerte ok" style="margin-bottom:8px">C’est le moment de ce vote : ouvrez-le quand la présentation est terminée.</div>';
       h += `<p class="petit muted">${r.statut === 'ouvert' ? 'Vote en cours' : r.statut === 'annonce' ? 'Vote annoncé' : 'Prochain vote'} · ${r.secret ? '🔒 scrutin secret' : 'vote nominatif'}</p><h3 style="font-size:20px;margin:4px 0 10px">${esc(r.titre)}</h3>`;
       if (r.statut === 'ouvert') {
         const pct = r.voix_attendues ? Math.round(r.bulletins / r.voix_attendues * 100) : 0;
@@ -72,6 +99,6 @@
     document.querySelectorAll('[data-par]').forEach(b => b.onclick = () => act('admin_question', {i: +b.dataset.par, statut: 'parole', reponse: null}));
     document.querySelectorAll('[data-fin]').forEach(b => b.onclick = () => act('admin_question', {i: +b.dataset.fin, statut: 'traitee', reponse: null}));
   }
-  async function charger() { try { D = await S.appel('admin_seance'); if (!document.getElementById('vote')) squelette(); rendre(); } catch (e) {} }
+  async function charger() { try { const n = seq, r = await S.appel('admin_seance'); if (n !== seq || occupe) return; D = r; if (!document.getElementById('vote')) squelette(); rendre(); } catch (e) {} }
   S.exiger($page, () => { charger(); setInterval(charger, 2000); });
 })();

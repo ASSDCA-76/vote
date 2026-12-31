@@ -217,11 +217,49 @@
       <h3 style="margin-top:14px">Afficher</h3><div class="ligne" style="margin-top:6px">${VUES.map(([k, l]) => `<button class="btn ${vue === k ? '' : 'clair'} petit" data-vue="${k}">${l}</button>`).join('')}</div></section>
       <section class="carte"><h2>Diapositives</h2><p class="petit">Enregistrez votre PowerPoint en PDF (Fichier > Exporter > PDF), puis choisissez-le ici. Chaque page devient une diapositive pilotée depuis le pupitre.</p>
       <p class="petit muted" style="margin-top:6px">${D.diapos.length} diapositive(s) chargée(s).</p>
-      <div class="ligne" style="margin-top:8px"><input type="file" id="pdf" accept="application/pdf"></div><div id="prog" style="margin-top:8px"></div></section>`;
+      <div class="ligne" style="margin-top:8px"><input type="file" id="pdf" accept="application/pdf"></div><div id="prog" style="margin-top:8px"></div></section>
+      ${diaposVote()}`;
     document.getElementById('cp').onclick = () => navigator.clipboard.writeText(lien).then(() => S.toast('Lien copié'));
     document.getElementById('nk').onclick = async () => { if (confirm('Créer un nouveau lien d’écran ?')) { await S.faire('admin_ecran_cle', {nouvelle: true}, 'Nouveau lien créé'); await charger(); rendre(true); } };
     c.querySelectorAll('[data-vue]').forEach(b => b.onclick = () => act('admin_ecran', {vue: {vue: b.dataset.vue}}, 'Écran mis à jour'));
     document.getElementById('pdf').onchange = e => e.target.files[0] && importerPdf(e.target.files[0]);
+    c.querySelectorAll('[data-lier]').forEach(sel => sel.onchange = () => act('admin_diapo_lier', {i: +sel.dataset.lier, rid: sel.value ? +sel.value : null}, sel.value ? 'Diapositive de vote enregistrée' : 'Diapositive détachée'));
+    c.querySelectorAll('[data-voir]').forEach(b => b.onclick = async () => {
+      const im = await S.appel('admin_diapo_image', {i: +b.dataset.voir}), el = document.getElementById('dvoir');
+      if (/^data:image\/(jpeg|png);base64,/.test(im || '')) { el.src = im; el.style.display = ''; el.scrollIntoView({block: 'nearest'}); }
+    });
+  }
+
+  // Diapositives de vote : chacune est reliée à une résolution. Le pupitre propose d’ouvrir ce vote en arrivant dessus,
+  // et une diapositive de bilan est ajoutée automatiquement après la dernière.
+  function diaposVote() {
+    const d = D.diapos, rs = D.resolutions;
+    if (!d.length) return '';
+    const titre = id => { const r = rs.find(x => x.id === id); return r ? (r.essai ? 'Essai : ' : r.ordre + '. ') + r.titre : '?'; };
+    const sel = x => `<select data-lier="${x.id}" style="flex:1;min-width:0"><option value="">Diapositive ordinaire</option>${rs.map(r =>
+      `<option value="${r.id}" ${x.resolution_id === r.id ? 'selected' : ''}>🗳️ ${esc((r.essai ? 'Essai : ' : r.ordre + '. ') + r.titre)}</option>`).join('')}</select>`;
+    const lies = d.filter(x => x.resolution_id), sans = rs.filter(r => !r.essai && !d.some(x => x.resolution_id === r.id));
+    return `<section class="carte"><h2>Diapositives de vote</h2>
+      <p class="petit">À l’import, l’application repère les diapositives qui contiennent le mot « vote » ou « résolution » avec le titre ou le numéro d’une résolution.
+        Au pupitre, en arrivant sur l’une d’elles, le président voit le bouton pour ouvrir ce vote ; à la clôture, les résultats s’affichent à l’écran.
+        Après la dernière diapositive, l’application ajoute le <b>bilan des votes</b> (adoptée ou rejetée, totaux des voix).</p>
+      ${lies.length ? `<ul class="petit" style="margin:10px 0">${lies.map(x => `<li>Diapositive ${x.ordre} → <b>${esc(titre(x.resolution_id))}</b></li>`).join('')}</ul>` : '<div class="alerte" style="margin:10px 0">Aucune diapositive de vote repérée : reliez-les ci-dessous.</div>'}
+      ${sans.length ? `<div class="alerte ko petit" style="margin-bottom:10px">Sans diapositive de vote : ${sans.map(r => esc(r.ordre + '. ' + r.titre)).join(' ; ')}. Ces votes restent accessibles au pupitre (« Prochain vote »).</div>` : ''}
+      <details><summary class="petit"><b>Relier ou corriger à la main</b> (${d.length} diapositives)</summary>
+        <div style="margin-top:8px">${d.map(x => `<div class="ligne" style="gap:8px;margin:4px 0;flex-wrap:nowrap"><span class="petit" style="width:34px">${x.ordre}</span>${sel(x)}<button class="btn clair petit" data-voir="${x.id}">Voir</button></div>`).join('')}</div>
+        <img id="dvoir" alt="Aperçu de la diapositive" style="display:none;width:100%;margin-top:8px;border-radius:8px"></details></section>`;
+  }
+
+  // Repère la résolution annoncée par une page du PDF : le mot vote / résolution, plus un seul titre ou numéro de résolution.
+  const norm = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
+  function resolutionDeLaPage(texte) {
+    const t = norm(texte);
+    if (!/\b(vote|votes|voter|resolution|election|scrutin)\b/.test(t)) return null;
+    const ok = D.resolutions.filter(r => {
+      const ti = norm(r.titre);
+      return (ti.length >= 6 && t.includes(ti)) || (!r.essai && new RegExp('resolution\\s*(n\\s*[°o]?\\s*)?' + r.ordre + '\\b').test(t));
+    });
+    return ok.length === 1 ? ok[0].id : null;
   }
   async function importerPdf(f) {
     pause = true;
@@ -231,15 +269,17 @@
       const m = await import(BASE + 'pdf.min.js'); m.GlobalWorkerOptions.workerSrc = BASE + 'pdf.worker.min.js';
       const doc = await m.getDocument({data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false, useWasm: false, standardFontDataUrl: BASE + 'polices/'}).promise;
       if (!confirm(`Remplacer les diapositives actuelles par les ${doc.numPages} pages de ce PDF ?`)) { pause = false; return; }
-      await S.appel('admin_diapos_vider');
+      await S.appel('admin_diapos_vider'); let votes = 0;
       for (let n = 1; n <= doc.numPages; n++) {
         prog.innerHTML = `<div class="barre"><div style="width:${Math.round(n / doc.numPages * 100)}%"></div></div><p class="petit">Diapositive ${n} / ${doc.numPages}…</p>`;
         const pg = await doc.getPage(n), v0 = pg.getViewport({scale: 1}), k = 1600 / v0.width, v = pg.getViewport({scale: k});
         const cv = document.createElement('canvas'); cv.width = Math.round(v.width); cv.height = Math.round(v.height);
         await pg.render({canvasContext: cv.getContext('2d'), viewport: v}).promise;
-        await S.appel('admin_diapo_ajouter', {ordre: n, image: cv.toDataURL('image/jpeg', 0.82)});
+        const id = await S.appel('admin_diapo_ajouter', {ordre: n, image: cv.toDataURL('image/jpeg', 0.82)});
+        let rid = null; try { rid = resolutionDeLaPage((await pg.getTextContent()).items.map(x => x.str).join(' ')); } catch (e) {}
+        if (rid && id) { await S.appel('admin_diapo_lier', {i: id, rid}); votes++; }
       }
-      prog.innerHTML = `<div class="alerte ok">${doc.numPages} diapositive(s) chargée(s).</div>`;
+      prog.innerHTML = `<div class="alerte ok">${doc.numPages} diapositive(s) chargée(s), dont ${votes} diapositive(s) de vote repérée(s). Vérifiez-les ci-dessous.</div>`;
     } catch (e) { prog.innerHTML = `<div class="alerte ko">${esc(e.message)}</div>`; }
     pause = false; await charger();
   }
