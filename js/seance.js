@@ -224,10 +224,14 @@
     c.querySelectorAll('[data-vue]').forEach(b => b.onclick = () => act('admin_ecran', {vue: {vue: b.dataset.vue}}, 'Écran mis à jour'));
     document.getElementById('pdf').onchange = e => e.target.files[0] && importerPdf(e.target.files[0]);
     c.querySelectorAll('[data-lier]').forEach(sel => sel.onchange = () => act('admin_diapo_lier', {i: +sel.dataset.lier, rid: sel.value ? +sel.value : null}, sel.value ? 'Diapositive de vote enregistrée' : 'Diapositive détachée'));
-    c.querySelectorAll('[data-voir]').forEach(b => b.onclick = async () => {
-      const im = await S.appel('admin_diapo_image', {i: +b.dataset.voir}), el = document.getElementById('dvoir');
-      if (/^data:image\/(jpeg|png);base64,/.test(im || '')) { el.src = im; el.style.display = ''; el.scrollIntoView({block: 'nearest'}); }
+    c.querySelectorAll('[data-voir]').forEach(b => b.onclick = () => {
+      const id = +b.dataset.voir, x = D.diapos.find(y => y.id === id); if (!VIGN.has(id)) return;
+      pause = true;
+      $modal.innerHTML = `<div class="modal" id="mv"><div class="carte" style="max-width:1100px;width:100%;padding:12px"><img src="${VIGN.get(id)}" alt="" style="width:100%;border-radius:10px;display:block">
+        <div class="ligne" style="justify-content:space-between;margin-top:10px"><b>Diapositive ${x.ordre}</b><button class="btn clair petit" id="mvf">Fermer</button></div></div></div>`;
+      document.getElementById('mvf').onclick = fermer; document.getElementById('mv').onclick = e => { if (e.target.id === 'mv') fermer(); };
     });
+    if (D.diapos.length) chargerVignettes(c);
   }
 
   // Diapositives de vote : chacune est reliée à une résolution. Le pupitre propose d’ouvrir ce vote en arrivant dessus,
@@ -235,19 +239,34 @@
   function diaposVote() {
     const d = D.diapos, rs = D.resolutions;
     if (!d.length) return '';
-    const titre = id => { const r = rs.find(x => x.id === id); return r ? (r.essai ? 'Essai : ' : r.ordre + '. ') + r.titre : '?'; };
-    const sel = x => `<select data-lier="${x.id}" style="flex:1;min-width:0"><option value="">Diapositive ordinaire</option>${rs.map(r =>
-      `<option value="${r.id}" ${x.resolution_id === r.id ? 'selected' : ''}>🗳️ ${esc((r.essai ? 'Essai : ' : r.ordre + '. ') + r.titre)}</option>`).join('')}</select>`;
-    const lies = d.filter(x => x.resolution_id), sans = rs.filter(r => !r.essai && !d.some(x => x.resolution_id === r.id));
+    const nom = r => (r.essai ? 'Essai : ' : r.ordre + '. ') + r.titre;
+    const pts = rs.filter(r => !r.essai).map(r => {
+      const x = d.find(y => y.resolution_id === r.id);
+      return `<span class="dpuce ${x ? 'ok' : 'ko'}">${x ? '✓' : '!'} ${esc(nom(r))}<small>${x ? 'diapositive ' + x.ordre : 'sans diapositive'}</small></span>`;
+    }).join('');
+    const carte = x => {
+      const r = x.resolution_id ? rs.find(y => y.id === x.resolution_id) : null;
+      return `<div class="dcarte ${r ? 'vote' : ''}">
+        <button class="dvign" data-voir="${x.id}" title="Agrandir"><img data-vign="${x.id}" alt="Diapositive ${x.ordre}" ${VIGN.has(x.id) ? `src="${VIGN.get(x.id)}"` : ''}><span class="dnum">${x.ordre}</span>${r ? '<span class="dvote">🗳️ Vote</span>' : ''}</button>
+        <div class="dpied">${r ? `<b class="dtitre">${esc(nom(r))}</b>` : '<span class="dtitre muted">Diapositive ordinaire</span>'}
+          <select data-lier="${x.id}" aria-label="Vote annoncé par la diapositive ${x.ordre}"><option value="">— Aucun vote —</option>${rs.map(o =>
+            `<option value="${o.id}" ${x.resolution_id === o.id ? 'selected' : ''}>${esc(nom(o))}</option>`).join('')}</select></div></div>`;
+    };
     return `<section class="carte"><h2>Diapositives de vote</h2>
-      <p class="petit">À l’import, l’application repère les diapositives qui contiennent le mot « vote » ou « résolution » avec le titre ou le numéro d’une résolution.
-        Au pupitre, en arrivant sur l’une d’elles, le président voit le bouton pour ouvrir ce vote ; à la clôture, les résultats s’affichent à l’écran.
-        Après la dernière diapositive, l’application ajoute le <b>bilan des votes</b> (adoptée ou rejetée, totaux des voix).</p>
-      ${lies.length ? `<ul class="petit" style="margin:10px 0">${lies.map(x => `<li>Diapositive ${x.ordre} → <b>${esc(titre(x.resolution_id))}</b></li>`).join('')}</ul>` : '<div class="alerte" style="margin:10px 0">Aucune diapositive de vote repérée : reliez-les ci-dessous.</div>'}
-      ${sans.length ? `<div class="alerte ko petit" style="margin-bottom:10px">Sans diapositive de vote : ${sans.map(r => esc(r.ordre + '. ' + r.titre)).join(' ; ')}. Ces votes restent accessibles au pupitre (« Prochain vote »).</div>` : ''}
-      <details><summary class="petit"><b>Relier ou corriger à la main</b> (${d.length} diapositives)</summary>
-        <div style="margin-top:8px">${d.map(x => `<div class="ligne" style="gap:8px;margin:4px 0;flex-wrap:nowrap"><span class="petit" style="width:34px">${x.ordre}</span>${sel(x)}<button class="btn clair petit" data-voir="${x.id}">Voir</button></div>`).join('')}</div>
-        <img id="dvoir" alt="Aperçu de la diapositive" style="display:none;width:100%;margin-top:8px;border-radius:8px"></details></section>`;
+      <p class="petit muted">En arrivant sur une diapositive de vote, le pupitre propose d’ouvrir ce vote. Après la dernière diapositive, l’application affiche le bilan des votes.</p>
+      <div class="dpuces">${pts}</div>
+      <div class="dgrille">${d.map(carte).join('')}
+        <div class="dcarte bilan"><div class="dvign"><span class="dbilan">✔ Bilan des votes<small>généré par l’application</small></span><span class="dnum">fin</span></div>
+          <div class="dpied"><span class="dtitre muted">Adoptée ou rejetée, totaux des voix</span></div></div></div></section>`;
+  }
+  // vignettes gardées en mémoire : la page se redessine toutes les quelques secondes sans tout recharger
+  const VIGN = new Map();
+  async function chargerVignettes(c) {
+    for (const im of c.querySelectorAll('img[data-vign]:not([src])')) {
+      const id = +im.dataset.vign;
+      if (!VIGN.has(id)) { try { const v = await S.appel('admin_diapo_image', {i: id}); if (/^data:image\/(jpeg|png);base64,/.test(v || '')) VIGN.set(id, v); } catch (e) {} }
+      const cible = document.querySelector(`img[data-vign="${id}"]`); if (cible && VIGN.has(id)) cible.src = VIGN.get(id);
+    }
   }
 
   // Repère la résolution annoncée par une page du PDF : le mot vote / résolution, plus un seul titre ou numéro de résolution.
@@ -269,7 +288,7 @@
       const m = await import(BASE + 'pdf.min.js'); m.GlobalWorkerOptions.workerSrc = BASE + 'pdf.worker.min.js';
       const doc = await m.getDocument({data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false, useWasm: false, standardFontDataUrl: BASE + 'polices/'}).promise;
       if (!confirm(`Remplacer les diapositives actuelles par les ${doc.numPages} pages de ce PDF ?`)) { pause = false; return; }
-      await S.appel('admin_diapos_vider'); let votes = 0;
+      await S.appel('admin_diapos_vider'); VIGN.clear(); let votes = 0;
       for (let n = 1; n <= doc.numPages; n++) {
         prog.innerHTML = `<div class="barre"><div style="width:${Math.round(n / doc.numPages * 100)}%"></div></div><p class="petit">Diapositive ${n} / ${doc.numPages}…</p>`;
         const pg = await doc.getPage(n), v0 = pg.getViewport({scale: 1}), k = 1600 / v0.width, v = pg.getViewport({scale: k});
