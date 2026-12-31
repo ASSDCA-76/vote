@@ -177,7 +177,14 @@
       <div class="ligne" style="margin-top:10px"><button class="btn" id="go">Importer</button></div></div>`;
     document.getElementById('go').onclick = async () => {
       try { const r = await appel('admin_importer', {rows, desactiver_absents: document.getElementById('desact').checked});
-        message(`${r.ajoutes} ajouté(s), ${r.maj} mis à jour, ${r.desactives} retiré(s)`); await recharger(); vueMembres(); }
+        const prog = (config.rappels || []).filter(x => x.programme_le && new Date(x.quand) > new Date());
+        if (prog.length && (r.desactives || r.ajoutes)) {
+          const t = `L’import a ${[r.desactives ? r.desactives + ' adhérent(s) retiré(s)' : '', r.ajoutes ? r.ajoutes + ' ajouté(s)' : ''].filter(Boolean).join(' et ')} alors que ${prog.length} rappel(s) sont déjà programmés avec l’ancienne liste.`;
+          const rs = (config.rappels || []).map(x => Object.assign({}, x, x.programme_le && new Date(x.quand) > new Date() ? {a_revoir: true} : {}));
+          config = await appel('admin_config', {nouvelle: {rappels: rs, rappels_a_revoir: t}});
+          message(`${r.ajoutes} ajouté(s), ${r.maj} mis à jour, ${r.desactives} retiré(s). ${prog.length} rappel(s) déjà programmé(s) : mettez-les à jour dans l’onglet Rappels.`, true);
+        } else message(`${r.ajoutes} ajouté(s), ${r.maj} mis à jour, ${r.desactives} retiré(s)`);
+        await recharger(); vueMembres(); }
       catch (e) { message(e.message, true); }
     };
   }
@@ -258,7 +265,7 @@
   }
 
   // Envoi d'une série d'e-mails, avec barre de progression ; les convocations envoyées sont notées au fur et à mesure.
-  async function envoyerLot(liste, modele, avecPdf, differe, type) {
+  async function envoyerLot(liste, modele, avecPdf, differe, type, rappel) {
     const prog = document.getElementById('prog'); occupe = true;
     const btns = $c().querySelectorAll('button'); btns.forEach(b => b.disabled = true);
     let ok = 0; const erreurs = [], faits = [];
@@ -267,7 +274,7 @@
     for (const m of liste) {
       try {
         const {sujet, html} = modele(m);
-        await M.envoyer({exp: config.expediteur, a: m.email, sujet: (m.test ? '[TEST] ' : '') + sujet, html, pieces: await M.piecesCommunes(m, avecPdf), differe});
+        await M.envoyer({exp: config.expediteur, a: m.email, sujet: (m.test ? '[TEST] ' : '') + sujet, html, pieces: await M.piecesCommunes(m, avecPdf), differe, rappel: m.test ? null : rappel});
         ok++; if (!m.test) faits.push(m.id);
         if (type === 'Convocation' && faits.length >= 10) { await appel('admin_marquer_convoque', {ids: faits.splice(0), mode: 'email'}); }
       } catch (e) { erreurs.push(`${m.prenom} ${m.nom} (${m.email}) : ${e.message}`); if (/Session|reconnect/i.test(e.message)) break; }
@@ -330,10 +337,11 @@
       <section class="carte"><h2>Historique des envois</h2><div id="hist" class="petit muted">…</div></section>`;
     brancherMicrosoft(vueRappels);
     document.getElementById('lr').innerHTML = rappels.map((r, i) => `<div class="encadre" style="margin-top:12px" data-i="${i}">
-      <div class="ligne" style="justify-content:space-between"><h3>${esc(r.titre)}</h3>${r.programme_le ? `<span class="pastille ok">programmé le ${fmt(r.programme_le)}</span>` : '<span class="pastille att">non programmé</span>'}</div>
+      <div class="ligne" style="justify-content:space-between"><h3>${esc(r.titre)}</h3>${r.programme_le ? (r.a_revoir ? '<span class="pastille att">à mettre à jour</span>' : `<span class="pastille ok">programmé le ${fmt(r.programme_le)}</span>`) : '<span class="pastille att">non programmé</span>'}</div>
       <div class="grille2" style="margin-top:8px"><label class="champ">Date et heure d’envoi<input type="datetime-local" data-k="quand" value="${esc(r.quand)}"></label><label class="champ">Objet<input data-k="sujet" value="${esc(r.sujet)}"></label></div>
       <label class="champ" style="margin-top:8px">Message<textarea rows="3" data-k="texte">${esc(r.texte)}</textarea></label>
-      <div class="ligne" style="margin-top:8px"><button class="btn petit" data-prog="${i}">${r.programme_le ? 'Programmer à nouveau' : 'Programmer ce rappel'}</button><button class="btn clair petit" data-test="${i}">M’envoyer un test maintenant</button></div></div>`).join('');
+      <div class="ligne" style="margin-top:8px"><button class="btn petit" data-prog="${i}">${r.programme_le ? 'Mettre à jour (liste actuelle)' : 'Programmer ce rappel'}</button>${r.programme_le ? `<button class="btn clair petit" data-annul="${i}">Annuler ce rappel</button>` : ''}<button class="btn clair petit" data-test="${i}">M’envoyer un test maintenant</button></div></div>`).join('')
+      + (config.rappels_a_revoir ? `<div class="alerte ko" style="margin-top:12px">${esc(config.rappels_a_revoir)} Cliquez sur « Mettre à jour (liste actuelle) » pour chaque rappel programmé.</div>` : '');
     const lire = i => { const b = document.querySelector(`[data-i="${i}"]`); const r = rappels[i]; b.querySelectorAll('[data-k]').forEach(x => r[x.dataset.k] = x.value); return r; };
     const sauver = async () => { config = await appel('admin_config', {nouvelle: {rappels}}); };
     document.querySelectorAll('[data-test]').forEach(b => b.onclick = async () => {
@@ -342,14 +350,31 @@
       const r = lire(b.dataset.test), ex = avec[0] || actifs()[0] || EXEMPLE;
       await envoyerLot([Object.assign({}, ex, {email: adr, test: true})], m => M.rappel(config, m, r.sujet, r.texte), false, null, 'Rappel');
     });
+    // Supprime les e-mails encore en attente d’un rappel déjà programmé (boîte d’envoi Microsoft 365).
+    const retirer = async r => {
+      message('Recherche des e-mails en attente de « ' + r.titre + ' »…');
+      const n = await M.annulerRappel(config.expediteur, r.id || r.titre, r.sujet_programme || r.sujet);
+      await appel('admin_noter_envoi', {type: 'Annulation du rappel « ' + r.titre + ' »', programme_pour: null, nb: n, detail: 'e-mails en attente supprimés'}).catch(() => {});
+      return n;
+    };
     document.querySelectorAll('[data-prog]').forEach(b => b.onclick = async () => {
       if (!M.SIMULATION && !M.compte()) return message('Connectez-vous d’abord à Microsoft 365.', true);
       const r = lire(b.dataset.prog), quand = new Date(r.quand);
       if (!(quand > new Date(Date.now() + 10 * 60e3))) return message('Choisissez une date future (au moins dans 10 minutes).', true);
-      if (r.programme_le && !confirm('Ce rappel a déjà été programmé. Le programmer à nouveau enverra un second e-mail à chacun. Continuer ?')) return;
-      if (!confirm(`Programmer « ${r.titre} » pour ${avec.length} adhérent(s), envoi le ${fmt(quand.toISOString())} ?`)) return;
-      const n = await envoyerLot(avec, m => M.rappel(config, m, r.sujet, r.texte), false, quand.toISOString(), 'Rappel « ' + r.titre + ' »');
-      if (n) { r.programme_le = new Date().toISOString(); await sauver(); vueRappels(); }
+      if (!confirm(r.programme_le ? `Mettre à jour « ${r.titre} » : les e-mails encore en attente sont supprimés, puis le rappel est reprogrammé pour les ${avec.length} adhérent(s) de la liste actuelle, envoi le ${fmt(quand.toISOString())}. Continuer ?`
+        : `Programmer « ${r.titre} » pour ${avec.length} adhérent(s), envoi le ${fmt(quand.toISOString())} ?`)) return;
+      let suppr = 0;
+      if (r.programme_le) { try { suppr = await retirer(r); } catch (e) { return message('Les rappels en attente n’ont pas pu être supprimés : ' + e.message + '. Rien n’a été reprogrammé.', true); } }
+      const n = await envoyerLot(avec, m => M.rappel(config, m, r.sujet, r.texte), false, quand.toISOString(), 'Rappel « ' + r.titre + ' »', r.id || r.titre);
+      if (n) { r.programme_le = new Date().toISOString(); r.sujet_programme = r.sujet; r.a_revoir = false; await sauver(); if (config.rappels_a_revoir && !rappels.some(x => x.a_revoir)) config = await appel('admin_config', {nouvelle: {rappels_a_revoir: null}});
+        vueRappels(); message((r.programme_le && suppr ? suppr + ' e-mail(s) en attente supprimé(s), ' : '') + n + ' e-mail(s) programmé(s).'); }
+    });
+    document.querySelectorAll('[data-annul]').forEach(b => b.onclick = async () => {
+      if (!M.SIMULATION && !M.compte()) return message('Connectez-vous d’abord à Microsoft 365.', true);
+      const r = lire(b.dataset.annul);
+      if (!confirm(`Annuler « ${r.titre} » ? Les e-mails encore en attente dans la boîte d’envoi de ${config.expediteur} seront supprimés.`)) return;
+      try { const n = await retirer(r); r.programme_le = null; r.a_revoir = false; await sauver(); if (config.rappels_a_revoir && !rappels.some(x => x.a_revoir)) config = await appel('admin_config', {nouvelle: {rappels_a_revoir: null}}); vueRappels(); message(n + ' e-mail(s) en attente supprimé(s).'); }
+      catch (e) { message('Annulation impossible : ' + e.message, true); }
     });
     appel('admin_envois').then(h => {
       document.getElementById('hist').innerHTML = h.length ? h.map(e => `<p>${fmt(e.le)} · <b>${esc(e.type)}</b> · ${e.nb} e-mail(s)${e.programme_pour ? ' programmé(s) pour le ' + fmt(e.programme_pour) : ''}${e.detail ? ' · ' + esc(e.detail) : ''}</p>`).join('') : 'Aucun envoi pour l’instant.';

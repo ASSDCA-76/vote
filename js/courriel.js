@@ -22,14 +22,18 @@
     return compte;
   }
   const portees = exp => (compte && exp && compte.username.toLowerCase() === exp.toLowerCase()) ? ['Mail.Send'] : ['Mail.Send.Shared'];
+  // retrouver et supprimer les rappels en attente demande l’accès à la boîte d’envoi
+  const porteesBoite = exp => (compte && exp && compte.username.toLowerCase() === exp.toLowerCase()) ? ['Mail.ReadWrite'] : ['Mail.ReadWrite.Shared'];
+  // repère invisible posé sur chaque rappel programmé, pour le retrouver dans la boîte d’envoi
+  const REPERE = 'String {8f2b6c1e-3d4a-4e9b-9c7d-5a1e2f3b4c6d} Name AGVoteRappel';
   async function connexion(exp) {
     if (SIMULATION) return {username: 'simulation@assdca.fr', name: 'Mode simulation'};
     const r = await app.loginPopup({scopes: ['User.Read', ...portees(exp)], prompt: 'select_account'});
     compte = r.account; return compte;
   }
   async function deconnexion() { if (!SIMULATION && compte) await app.logoutPopup({account: compte}).catch(() => {}); compte = null; }
-  async function jetonGraph(exp) {
-    const req = {scopes: portees(exp), account: compte};
+  async function jetonGraph(exp, scopes) {
+    const req = {scopes: scopes || portees(exp), account: compte};
     try { return (await app.acquireTokenSilent(req)).accessToken; }
     catch (e) { return (await app.acquireTokenPopup(req)).accessToken; }
   }
@@ -46,11 +50,11 @@
   const piece = (nom, type, b64, cid) => Object.assign({'@odata.type': '#microsoft.graph.fileAttachment', name: nom, contentType: type, contentBytes: b64},
     cid ? {contentId: cid, isInline: true} : {});
 
-  async function envoyer({exp, a, sujet, html, pieces, differe}) {
+  async function envoyer({exp, a, sujet, html, pieces, differe, rappel}) {
     if (SIMULATION) { await new Promise(r => setTimeout(r, 120)); return; }
     const message = {subject: sujet, body: {contentType: 'HTML', content: html}, toRecipients: [{emailAddress: {address: a}}],
       from: {emailAddress: {address: exp}}, attachments: pieces || []};
-    if (differe) message.singleValueExtendedProperties = [{id: 'SystemTime 0x3FEF', value: new Date(differe).toISOString()}];
+    if (differe) message.singleValueExtendedProperties = [{id: 'SystemTime 0x3FEF', value: new Date(differe).toISOString()}].concat(rappel ? [{id: REPERE, value: rappel}] : []);
     const moi = compte.username.toLowerCase() === exp.toLowerCase();
     const url = 'https://graph.microsoft.com/v1.0/' + (moi ? 'me' : 'users/' + encodeURIComponent(exp)) + '/sendMail';
     for (let essai = 0; essai < 4; essai++) {
@@ -63,6 +67,31 @@
       throw new Error(m);
     }
     throw new Error('Microsoft 365 refuse temporairement les envois : réessayez plus tard.');
+  }
+
+  // Supprime de la boîte d’envoi les e-mails d’un rappel programmé et pas encore parti.
+  // Les rappels programmés par cette version portent un repère ; les plus anciens sont reconnus à leur objet.
+  async function annulerRappel(exp, id, sujet) {
+    if (SIMULATION) { await new Promise(r => setTimeout(r, 200)); return 0; }
+    const moi = compte.username.toLowerCase() === exp.toLowerCase(), base = 'https://graph.microsoft.com/v1.0/' + (moi ? 'me' : 'users/' + encodeURIComponent(exp));
+    const jeton = await jetonGraph(exp, porteesBoite(exp)), h = {Authorization: 'Bearer ' + jeton};
+    let url = base + "/mailFolders('outbox')/messages?$top=100&$select=id,subject&$expand=" + encodeURIComponent(`singleValueExtendedProperties($filter=id eq '${REPERE}')`);
+    const cibles = [];
+    while (url) {
+      const r = await fetch(url, {headers: h});
+      if (!r.ok) { let m = 'Erreur ' + r.status; try { m = (await r.json()).error.message || m; } catch (e) {}
+        if (r.status === 403) m += ' (votre compte doit avoir un accès complet à la boîte ' + exp + ')'; throw new Error(m); }
+      const j = await r.json();
+      (j.value || []).forEach(x => { const rep = (x.singleValueExtendedProperties || [])[0];
+        if ((rep && rep.value === id) || (!rep && sujet && x.subject === sujet)) cibles.push(x.id); });
+      url = j['@odata.nextLink'] || null;
+    }
+    let n = 0;
+    for (const mid of cibles) {
+      const r = await fetch(base + '/messages/' + encodeURIComponent(mid), {method: 'DELETE', headers: h});
+      if (r.ok || r.status === 404) n++;
+    }
+    return n;
   }
 
   // ---------------------------------------------------------------- modèles d'e-mails
@@ -124,5 +153,5 @@ ${blocQr(lien, 'Votre QR code personnel', 'Toutes les informations de l’assemb
     return p;
   }
 
-  window.COURRIEL = {SIMULATION, init, connexion, deconnexion, compte: () => compte, envoyer, convocation, rappel, piecesCommunes};
+  window.COURRIEL = {SIMULATION, init, connexion, deconnexion, compte: () => compte, envoyer, convocation, rappel, piecesCommunes, annulerRappel};
 })();
