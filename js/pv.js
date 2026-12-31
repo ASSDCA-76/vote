@@ -10,7 +10,7 @@
   function rendre() {
     const c = P.config, pv = c.pv || {}, q = P.quorum, d = new Date(c.date_ag);
     const v = k => esc(pv[k] || '');
-    const res = P.resolutions.map((r, i) => {
+    const resl = P.resolutions.map((r, i) => {
       let t;
       if (r.type === 'simple') {
         const s = R.simple(r.resultats);
@@ -22,8 +22,11 @@
           <table><tr><th>Candidat</th><th>Voix</th><th></th></tr>${e.classement.map(o => `<tr><td>${esc(o.libelle)}</td><td>${o.voix}</td><td>${o.elu ? (o.anciennete ? 'élu(e) à l’ancienneté' : 'élu(e)') : o.egalite ? 'égalité' : ''}</td></tr>`).join('')}</table>
           <p><b>${elus.length > 1 ? 'Sont élus' : elus.length ? 'Est élu(e)' : 'Aucun élu'}</b>${elus.length ? ' : ' + elus.map(o => esc(o.libelle)).join(', ') : ''}.${e.note ? ' ' + esc(e.note) : ''}</p>`;
       }
-      return `<h2>${i + 1}. ${esc(r.titre)}</h2>${t}`;
-    }).join('');
+      return {t: r.ouvert_le || r.clos_le || '', h: `<h2>${i + 1}. ${esc(r.titre)}</h2>${t}`};
+    });
+    const hpv = t => new Date(t).toLocaleTimeString('fr-FR', {timeZone: 'Europe/Paris', hour: 'numeric', minute: '2-digit'}).replace(':', ' h ');
+    const susp = (c.suspensions || []).map(x => ({t: x.debut, h: `<p class="susp"><i>La séance est suspendue à ${hpv(x.debut)} et reprend à ${hpv(x.fin)}.</i></p>`}));
+    const res = [...resl, ...susp].sort((a, b) => (Date.parse(a.t) || 0) - (Date.parse(b.t) || 0)).map(x => x.h).join('');
     const quest = P.questions.length ? P.questions.map(x => `<p><b>${esc(x.auteur || 'Question de la salle')}</b>${x.theme ? ' (' + esc(x.theme) + ')' : ''} : ${esc(x.texte)}<br><i>Réponse :</i> ${esc(x.reponse || '—')}</p>`).join('') : '<p>Aucune question n’a été posée.</p>';
     const emarg = P.membres.map(m => `<tr><td>${esc(m.nom)} ${esc(m.prenom)}</td><td>${m.present ? (m.sans_telephone ? 'Présent (bulletins papier)' : 'Présent') : m.correspondance ? 'Vote par correspondance' : 'Représenté par ' + esc(m.mandataire || '?')}</td>
       <td>${/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(m.signature || '') ? `<img src="${esc(m.signature)}" alt="signature">` : m.present && m.sans_telephone ? 'signature sur papier' : ''}</td><td>${fmtH(m.signe_le)}</td></tr>`).join('');

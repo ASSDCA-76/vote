@@ -3,7 +3,8 @@
   const {esc} = window.VOTE;
   const S = window.SESSION, R = window.RESULTATS;
   const $page = document.getElementById('page');
-  let D = null, imageId = null, occupe = false;
+  let D = null, imageId = null, occupe = false, choixPause = false;
+  const heure = t => new Date(t).toLocaleTimeString('fr-FR', {timeZone: 'Europe/Paris', hour: 'numeric', minute: '2-digit'}).replace(':', ' h ');
 
   function squelette() {
     $page.innerHTML = `<div class="deux"><div>
@@ -11,7 +12,7 @@
           <button class="btn geant clair" id="prec">◀ Précédente</button><span id="num" class="muted"></span><button class="btn geant" id="suiv">Suivante ▶</button></div>
           <div class="ligne" style="margin-top:10px" id="vues"></div></section>
         <section class="carte" id="quest"></section></div>
-      <div><section class="carte" id="vote"></section><section class="carte" id="quorum"></section></div></div>`;
+      <div><section class="carte" id="seance"></section><section class="carte" id="vote"></section><section class="carte" id="quorum"></section></div></div>`;
     document.getElementById('prec').onclick = () => aller(-1);
     document.getElementById('suiv').onclick = () => aller(1);
   }
@@ -22,6 +23,7 @@
   }
   function aller(pas) {
     const d = D.diapos; if (!d.length) return S.toast('Aucune diapositive chargée (régie > Écran et diapositives).', true);
+    if (D.config.pause) return S.toast('La séance est suspendue : reprenez-la avant de changer de diapositive.', true);
     const vue = (D.config.ecran || {}).vue, i = d.findIndex(x => x.id === D.config.diapo);
     if (vue === 'bilan') { if (pas < 0) { D.config.diapo = d[d.length - 1].id; D.config.ecran = {vue: 'diapo'}; rendre(); envoyerDiapo(); } return; }
     const ouvert = D.resolutions.find(x => x.statut === 'ouvert');
@@ -44,7 +46,7 @@
     const rs = D.resolutions, lie = vue !== 'bilan' && i >= 0 && d[i].resolution_id ? rs.find(x => x.id === d[i].resolution_id) : null;
     document.getElementById('num').innerHTML = !d.length ? 'Aucune diapositive' : vue === 'bilan' ? '<b>Diapositive finale : bilan des votes</b>'
       : `Diapositive ${i + 1} / ${d.length}${vue !== 'diapo' ? ' · écran sur « ' + esc(vue) + ' »' : ''}`;
-    document.getElementById('suiv').textContent = vue === 'bilan' ? 'Fin' : i === d.length - 1 ? 'Bilan final ▶' : 'Suivante ▶';
+    document.getElementById('suiv').textContent = vue === 'bilan' ? 'Fin' : d.length && i === d.length - 1 ? 'Bilan final ▶' : 'Suivante ▶';
     document.getElementById('suiv').disabled = vue === 'bilan';
     document.getElementById('apercu').style.visibility = c.diapo && vue !== 'bilan' ? 'visible' : 'hidden';
     document.getElementById('lie').innerHTML = lie ? `🗳️ Diapositive de vote : <b>${esc(lie.titre)}</b>` : '';
@@ -55,6 +57,25 @@
     document.querySelectorAll('[data-vue]').forEach(b => b.onclick = () => act('admin_ecran', {vue: {vue: b.dataset.vue}}));
 
     // vote : en cours, sinon annoncé, sinon le prochain à venir ; le dernier clos reste visible.
+    const P = c.pause, $s = document.getElementById('seance');
+    if (P) {
+      const min = Math.max(0, Math.floor((Date.now() - new Date(P.debut)) / 60000));
+      $s.className = 'carte suspendue';
+      $s.innerHTML = `<h2>⏸ Séance suspendue</h2><p>Depuis <b>${heure(P.debut)}</b> · ${min} min${P.duree ? ` · reprise prévue à <b>${heure(new Date(P.debut).getTime() + P.duree * 60000)}</b>` : ''}</p>
+        <p class="petit muted" style="margin:4px 0 12px">L’écran de la salle affiche « Séance suspendue ». L’heure de reprise sera inscrite au procès-verbal.</p>
+        <button class="btn geant large" id="reprise">▶ Reprendre la séance</button>`;
+      document.getElementById('reprise').onclick = () => act('admin_reprise', {}, 'Séance reprise');
+    } else {
+      $s.className = 'carte';
+      $s.innerHTML = `<div class="ligne" style="justify-content:space-between"><h2 style="margin:0">Séance</h2>${choixPause ? '' : '<button class="btn orange" id="pause">⏸ Suspendre la séance</button>'}</div>
+        ${choixPause ? `<p class="petit" style="margin:10px 0 8px">Durée prévue de la suspension :</p><div class="ligne">${[5, 10, 15, 30].map(m => `<button class="btn clair" data-pause="${m}">${m} min</button>`).join('')}
+          <button class="btn clair" data-pause="0">Sans durée</button><button class="btn clair petit" id="pauseno">Annuler</button></div>` : ''}`;
+      if (!choixPause) document.getElementById('pause').onclick = () => { choixPause = true; rendre(); };
+      else {
+        document.getElementById('pauseno').onclick = () => { choixPause = false; rendre(); };
+        document.querySelectorAll('[data-pause]').forEach(b => b.onclick = () => { choixPause = false; act('admin_pause', {duree: +b.dataset.pause || null}, 'Séance suspendue'); });
+      }
+    }
     // la diapositive de vote désigne le vote à ouvrir ; sinon : en cours, annoncé, puis le prochain à venir
     const enCours = rs.find(x => x.statut === 'ouvert');
     const r = enCours || (lie && lie.statut !== 'clos' ? lie : null) || rs.find(x => x.statut === 'annonce') || rs.find(x => x.statut === 'brouillon');
@@ -80,6 +101,7 @@
         <p style="margin-top:8px"><button class="btn clair petit" data-res="${dernier.id}">Afficher à l’écran</button></p></div>`;
     }
     document.getElementById('vote').innerHTML = h;
+    if (c.pause) document.querySelectorAll('#vote [data-st]').forEach(b => { b.disabled = true; b.title = 'Reprenez la séance pour ouvrir un vote'; });
     document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => {
       const id = +b.dataset.id, st = b.dataset.st, x = rs.find(y => y.id === id);
       if (st === 'clos' && x.bulletins < x.voix_attendues && !confirm(`${x.voix_attendues - x.bulletins} voix n’ont pas encore voté. Clore quand même ?`)) return;

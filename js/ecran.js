@@ -50,6 +50,20 @@
       });
       return vue(`<p class="k">${esc(E.titre)}</p><h2>Début de la séance dans</h2><p class="gros" id="chr">…</p><p class="pastille">👥 ${q.presents} membres émargés · ${q.voix} voix</p>`, E);
     }
+    if (v === 'pause') {
+      const P = E.vue, h = t => new Date(t).toLocaleTimeString('fr-FR', {timeZone: 'Europe/Paris', hour: 'numeric', minute: '2-digit'}).replace(':', ' h ');
+      const fin = P.duree ? new Date(P.debut).getTime() + P.duree * 60000 : null;
+      setTimeout(() => {
+        const maj = () => { const el = document.getElementById('chr'); if (!el) return;
+          const s = fin ? Math.max(0, Math.round((fin - Date.now()) / 1000)) : Math.round((Date.now() - new Date(P.debut)) / 1000);
+          el.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+        maj(); rebours = setInterval(maj, 1000);
+      });
+      return vue(`<div class="pausev"><div class="picone" aria-hidden="true"><i></i><i></i></div>
+        <p class="k">Suspension de séance</p><h1>La séance est suspendue</h1>
+        <p class="pastille">Depuis ${h(P.debut)}${fin ? ' · reprise prévue à ' + h(fin) : ''}</p>
+        <p class="plabel">${fin ? 'Reprise dans' : 'Suspendue depuis'}</p><p class="gros" id="chr">…</p></div>`, E);
+    }
     if (v === 'quorum') return vue(`<p class="k">Quorum</p><h1>Présence à l’assemblée</h1><div class="grille"><div class="case"><b>${q.presents}</b>présents</div><div class="case"><b>${q.representes}</b>représentés</div><div class="case"><b>${q.voix}</b>voix</div></div>
       <p class="pastille ${q.atteint ? 'ok' : ''}">${q.atteint ? '✔ Quorum atteint' : 'Quorum : ' + q.seuil + ' voix nécessaires'}${q.clos ? ' · émargement clôturé' : ''}</p>`, E);
     if (v === 'questions') return vue(`<p class="k">Questions diverses</p>${E.parole ? `<h2>La parole est à</h2><h1>${esc(E.parole.auteur)}</h1><h2 style="opacity:.8">${esc(E.parole.theme)}</h2>` : '<h1>Questions diverses</h1>'}

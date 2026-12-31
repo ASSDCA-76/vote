@@ -2,7 +2,7 @@
 // Tant que supabaseUrl est vide, l'application fonctionne en MODE DÉMONSTRATION
 // (données fictives, dans le navigateur) : rien n'est enregistré ni envoyé.
 window.VOTE_CONFIG = {
-  version: "33.5",
+  version: "33.6",
   // Supabase > Project Settings > Data API : « Project URL »
   supabaseUrl: "https://akhbpmcutcbuaaixcttr.supabase.co",
   // Supabase > Project Settings > API Keys : clé « publishable » (ou « anon »). Elle est publique par nature.

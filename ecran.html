@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://akhbpmcutcbuaaixcttr.supabase.co https://login.microsoftonline.com https://graph.microsoft.com; frame-src https://login.microsoftonline.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <title>Écran – AG ASSDCA</title><link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="fonts.css?v=33.5">
+<link rel="stylesheet" href="fonts.css?v=33.6">
 <style>
 :root{--marine:#1C1C68;--fond:#F1F4F4;--vert:#1E9E63;--vert-clair:#E3F6EC;--orange:#D9822B;--gris:#5A5A7A;--trait:#DDE1EA}
 html,body{margin:0;height:100%;background:var(--fond);color:var(--marine);font-family:'Open Sans',sans-serif;overflow:hidden}
@@ -70,12 +70,18 @@ img.diapo{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;backg
 .points{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:1.2vh}
 .points i{width:1.2vh;height:1.2vh;border-radius:50%;background:rgba(28,28,104,.18);transition:all .4s}.points i.on{background:var(--marine);width:3.6vh;border-radius:1vh}
 @media (prefers-reduced-motion:reduce){.medaillon figure{transition:none}}
+.pausev{display:flex;flex-direction:column;align-items:center;text-align:center}
+.pausev .pastille{align-self:center;margin-top:2vh}
+.picone{display:flex;gap:2.4vh;align-items:center;justify-content:center;width:18vh;height:18vh;border-radius:50%;background:#fff;box-shadow:0 0 0 1.6vh rgba(242,166,90,.15),0 2vh 5vh rgba(28,28,104,.14);margin-bottom:4vh}
+.picone i{display:block;width:3.4vh;height:8vh;border-radius:1vh;background:var(--orange)}
+.plabel{font-family:Montserrat,sans-serif;font-weight:700;font-size:2.6vh;color:var(--gris);margin:5vh 0 1vh;text-transform:uppercase;letter-spacing:.14em}
+.pausev .gros{font-size:14vh}
 </style>
 </head>
 <body>
 <div id="e"><div class="v"><p class="k">Connexion…</p></div></div>
 <button id="plein">Plein écran</button>
-<script src="config.js?v=33.5"></script>
-<script src="js/api.js?v=33.5"></script><script src="js/resultats.js?v=33.5"></script><script src="js/ecran.js?v=33.5"></script>
+<script src="config.js?v=33.6"></script>
+<script src="js/api.js?v=33.6"></script><script src="js/resultats.js?v=33.6"></script><script src="js/ecran.js?v=33.6"></script>
 </body>
 </html>
