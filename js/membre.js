@@ -10,8 +10,9 @@
   if (m) { jeton = m[1]; try { localStorage.setItem('ag_jeton', jeton); } catch (e) {} history.replaceState(null, '', location.pathname); }
   else { try { jeton = localStorage.getItem('ag_jeton'); } catch (e) {} }
 
-  const LOGOS = [['assdca.png', 'ASSDCA', 'Secours et sécurité civile'], ['solidaires.webp', 'Les Solidaires', 'Seconde main et réemploi'],
-    ['ecosse.webp', 'L’Écosse Solidaire', 'Boutique solidaire'], ['trouvailles.webp', 'Les Trouvailles de Valentin', 'Boutique solidaire']];
+  const LOGOS = [['assdca.webp', 'ASSDCA', 'Secourir, Aider, Protéger'], ['securite-civile.webp', 'ASSDCA, association agréée de sécurité civile', 'Association agréée de sécurité civile'],
+    ['cadets.webp', 'Les Cadets de l’ASSDCA', 'Les Cadets de l’ASSDCA, école de secourisme'], ['action-sociale.webp', 'ASSDCA Action sociale', 'Action sociale'],
+    ['solidaires.webp', 'Les Solidaires', 'Boutiques ouvertes à tous'], ['ecosse.webp', 'L’Écosse Solidaire', 'Boutique solidaire'], ['trouvailles.webp', 'Les Trouvailles de Valentin', 'Boutique solidaire']];
   const fmtDate = d => d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris'});
   const fmtHeure = d => d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris'}).replace(':', ' h ');
   const jourParis = d => d.toLocaleDateString('fr-CA', {timeZone: 'Europe/Paris'});
@@ -39,7 +40,7 @@
 
     const menu = (c.diner_menu || []), lab = ['Entrée', 'Plat', 'Dessert'];
     document.body.classList.add('vitrine');
-    const diapos = `<div class="vitrine-logos" role="img" aria-label="Les activités de l’ASSDCA : secours et sécurité civile, Les Solidaires, L’Écosse Solidaire, Les Trouvailles de Valentin">${LOGOS.map((l, i) => `<figure${i === 0 ? ' class="on"' : ''}><span><img src="img/logos/${l[0]}" alt=""></span><figcaption>${esc(l[2])}</figcaption></figure>`).join('')}</div>`;
+    const diapos = `<div class="vitrine-logos" role="img" aria-label="Les activités de l’ASSDCA : sécurité civile, Les Cadets de l’ASSDCA, action sociale, Les Solidaires, L’Écosse Solidaire, Les Trouvailles de Valentin">${LOGOS.map((l, i) => `<figure${i === 0 ? ' class="on"' : ''}><span><img src="img/logos/${l[0]}" alt=""></span><figcaption>${esc(l[2])}</figcaption></figure>`).join('')}</div>`;
     haut = haut.replace('<section class="rebours">', '<section class="rebours">' + diapos);
     $page.innerHTML = haut + `<div class="grille">
       ${membre ? '' : `<div class="carte encadre petit">Cette page est la page générale de l’assemblée. Pour retrouver votre page personnelle, scannez le QR code de votre convocation.</div>`}
