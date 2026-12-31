@@ -7,9 +7,16 @@
   // Le jeton est dans l'adresse (#t=…) au premier scan, puis gardé sur le téléphone.
   let jeton = null;
   const m = /[#&]t=([0-9a-z]+)/i.exec(location.hash);
-  if (m) { jeton = m[1]; try { localStorage.setItem('ag_jeton', jeton); } catch (e) {} history.replaceState(null, '', location.pathname); }
+  const exemple = !!m && m[1] === 'exemple';   // lien des e-mails de test : relié à aucun adhérent, rien n’est gardé
+  if (m && !exemple) { jeton = m[1]; try { localStorage.setItem('ag_jeton', jeton); } catch (e) {} history.replaceState(null, '', location.pathname); }
   else { try { jeton = localStorage.getItem('ag_jeton'); } catch (e) {} }
 
+  if (exemple) {
+    history.replaceState(null, '', location.pathname);
+    $page.innerHTML = `<div class="carte" style="max-width:520px;margin:30px auto"><h2>E-mail de test</h2>
+      <p class="muted" style="margin-top:8px">Ce lien d’exemple n’est relié à aucun adhérent. Chaque adhérent reçoit dans sa convocation son propre QR code personnel, qui ouvre sa page.</p></div>`;
+    return;
+  }
   const LOGOS = [['assdca.webp', 'ASSDCA', 'Secourir, Aider, Protéger'], ['securite-civile.webp', 'ASSDCA, association agréée de sécurité civile', 'Association agréée de sécurité civile'],
     ['cadets.webp', 'Les Cadets de l’ASSDCA', 'Les Cadets de l’ASSDCA, école de secourisme'],
     ['solidaires.webp', 'Les Solidaires', 'Boutiques ouvertes à tous'], ['ecosse.webp', 'L’Écosse Solidaire', 'Boutique solidaire'], ['trouvailles.webp', 'Les Trouvailles de Valentin', 'Boutique solidaire']];
@@ -103,6 +110,13 @@
       c = membre ? membre.config : await rpc('config_publique');
       if (membre && (entree || ['accueil', 'seance'].includes(c.etat))) { clearInterval(window.__rebours); clearInterval(window.__diapos); document.body.classList.remove('vitrine'); return window.DIRECT.demarrer(jeton, entree); }
       rendre(c, membre);
+      if (membre) {   // téléphone prêté ou lien ouvert par erreur : délier ce téléphone de la fiche
+        const pas = document.createElement('p'); pas.className = 'petit muted'; pas.style.cssText = 'text-align:center;margin:18px 0 8px';
+        pas.innerHTML = `Vous n’êtes pas ${esc(membre.prenom || '')} ${esc(membre.nom || '')} ? <button class="lien" id="pasmoi" style="background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer">Délier ce téléphone</button>`;
+        $page.appendChild(pas);
+        document.getElementById('pasmoi').onclick = () => { if (!confirm('Délier ce téléphone de cette fiche ? Pour la retrouver, il faudra rescanner le QR code personnel de la convocation.')) return;
+          try { localStorage.removeItem('ag_jeton'); } catch (e) {} location.replace(location.pathname); };
+      }
       // Le jour J, la page bascule toute seule dès l'ouverture de l'accueil.
       if (membre && !window.__veille) window.__veille = setInterval(async () => {
         try { const x = await rpc('config_publique'); if (['accueil', 'seance'].includes(x.etat)) { clearInterval(window.__veille); clearInterval(window.__rebours); clearInterval(window.__diapos); document.body.classList.remove('vitrine'); window.DIRECT.demarrer(jeton, false); } } catch (e) {}

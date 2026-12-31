@@ -61,7 +61,8 @@
   const $c = () => document.getElementById('contenu');
   const actifs = () => membres.filter(m => m.actif);
   // Adhérent fictif pour les aperçus et les envois tests, quand la liste n'est pas encore importée
-  const EXEMPLE = {id: null, nom: 'EXEMPLE', prenom: 'Adhérent', email: null, jeton: 'exemple'};
+  // adhérent fictif des e-mails de test et des aperçus : jamais la fiche (ni le QR code personnel) d’un vrai adhérent
+  const EXEMPLE = {id: null, nom: 'NOM', prenom: 'Prénom', email: null, jeton: 'exemple'};
 
   // ---------------------------------------------------------------- tableau de bord
   function bord() {
@@ -219,7 +220,7 @@
 
   function vueConvoc() {
     const a = actifs(), avec = a.filter(m => m.email), aFaire = avec.filter(m => !m.convoc_le), papier = a.filter(m => !m.email);
-    const ex = avec[0] || a[0] || EXEMPLE;
+    const ex = EXEMPLE;
     $c().innerHTML = `<section class="carte"><h2>Envoi depuis Microsoft 365</h2>${blocMicrosoft()}</section>
       <section class="carte"><h2>Convocations par e-mail</h2>
         <p class="petit muted">Chaque adhérent reçoit sa convocation, son QR code personnel et, en pièce jointe, la convocation et le formulaire de pouvoir (PDF). Un envoi toutes les 2 secondes environ (limite de Microsoft 365) : gardez la page ouverte.</p>
@@ -347,7 +348,7 @@
     document.querySelectorAll('[data-test]').forEach(b => b.onclick = async () => {
       if (!M.SIMULATION && !M.compte()) return message('Connectez-vous d’abord à Microsoft 365.', true);
       const adr = prompt('Adresse e-mail pour le test :', M.compte() ? M.compte().username : ''); if (!adr) return;
-      const r = lire(b.dataset.test), ex = avec[0] || actifs()[0] || EXEMPLE;
+      const r = lire(b.dataset.test), ex = EXEMPLE;
       await envoyerLot([Object.assign({}, ex, {email: adr, test: true})], m => M.rappel(config, m, r.sujet, r.texte), false, null, 'Rappel');
     });
     // Supprime les e-mails encore en attente d’un rappel déjà programmé (boîte d’envoi Microsoft 365).
