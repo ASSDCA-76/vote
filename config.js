@@ -6,7 +6,7 @@ window.VOTE_CONFIG = {
   // Supabase > Project Settings > Data API : « Project URL »
   supabaseUrl: "https://akhbpmcutcbuaaixcttr.supabase.co",
   // Supabase > Project Settings > API Keys : clé « publishable » (ou « anon »). Elle est publique par nature.
-  supabaseKey: "",
+  supabaseKey: "sb_publishable_5vqxgpu7pvAIrD0hJDONIA_-gzUqG8n",
   // Annuaire Microsoft 365 de l'ASSDCA (Entra ID > Vue d'ensemble)
   tenantId: "f5b9fb83-9922-4855-92a2-fda22aeeb876",
   // Inscription d'application « Vote AG ASSDCA » (Entra ID > Inscriptions d'applications), pour l'envoi des e-mails
