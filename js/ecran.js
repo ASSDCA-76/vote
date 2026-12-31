@@ -8,17 +8,40 @@
   document.getElementById('plein').onclick = () => { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); };
   document.addEventListener('fullscreenchange', () => { document.getElementById('plein').style.display = document.fullscreenElement ? 'none' : ''; });
 
-  const pied = E => `<div class="pied"><span>ASSDCA · ${esc(E.titre)}</span><span>${E.quorum.voix} voix · quorum ${E.quorum.atteint ? 'atteint' : E.quorum.seuil}</span></div>`;
-  const vue = (h, E) => `<div class="v">${h}</div>${pied(E)}`;
+  const pied = E => `<div class="pied"><span class="marque"><img src="img/logos/assdca.webp" alt="">ASSDCA · ${esc(E.titre)}</span><span>${E.quorum.voix} voix · quorum ${E.quorum.atteint ? '<b class="elu">atteint</b>' : E.quorum.seuil}</span></div>`;
+  const vue = (h, E) => `<div class="deco" aria-hidden="true"></div><div class="v">${h}</div>${pied(E)}`;
+
+  // écran d’accueil : titre, date, lieu, devise, et les logos de l’association qui défilent
+  const LOGOS = [['assdca.webp', 'ASSDCA'], ['securite-civile.webp', 'Association agréée de sécurité civile'], ['cadets.webp', 'Les Cadets de l’ASSDCA'],
+    ['solidaires.webp', 'Les Solidaires'], ['ecosse.webp', 'L’Écosse Solidaire'], ['trouvailles.webp', 'Les Trouvailles de Valentin']];
+  let logo = 0;
+  setInterval(() => {
+    const f = document.querySelectorAll('.medaillon figure'); if (!f.length) return;
+    logo = (logo + 1) % f.length; f.forEach((x, i) => x.classList.toggle('on', i === logo));
+    document.querySelectorAll('.points i').forEach((x, i) => x.classList.toggle('on', i === logo));
+  }, 4500);
+  function dateAG(iso) {
+    const d = new Date(iso); if (isNaN(d)) return '';
+    const o = {timeZone: 'Europe/Paris'}, j = d.toLocaleDateString('fr-FR', {...o, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+    const [h, m] = d.toLocaleTimeString('fr-FR', {...o, hour: 'numeric', minute: '2-digit'}).split(':');
+    return j.charAt(0).toUpperCase() + j.slice(1) + ' · ' + (+h) + ' h ' + m;
+  }
+  const accueil = E => vue(`<div class="accueil"><div class="atexte">
+      <p class="k">Association de Sauvetage et de Secourisme Dieppe Côte d’Albâtre</p>
+      <h1>${esc(E.titre)}</h1>
+      <p class="ainfo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>${esc(dateAG(E.date_ag))}</p><p class="ainfo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg>${esc(E.lieu)}</p>
+      <p class="devise">Secourir · Aider · Protéger</p></div>
+    <div class="medaillon">${LOGOS.map((l, i) => `<figure class="${i === logo ? 'on' : ''}"><span><img src="img/logos/${l[0]}" alt=""></span><figcaption>${esc(l[1])}</figcaption></figure>`).join('')}
+      <div class="points">${LOGOS.map((l, i) => `<i class="${i === logo ? 'on' : ''}"></i>`).join('')}</div></div></div>`, E);
 
   function rendre(E) {
     clearInterval(rebours);
     const v = (E.vue || {}).vue || 'diapo', r = E.resolution, q = E.quorum;
     if (v === 'diapo') {
-      if (!E.diapo) return vue(`<p class="k">Assemblée générale</p><h1>${esc(E.titre)}</h1><h2>${esc(E.lieu)}</h2>`, E);
+      if (!E.diapo) return accueil(E);
       return `<img class="diapo" id="dimg" alt="" src="${E.diapo === diapoId ? esc(diapoSrc) : ''}">`;
     }
-    if (v === 'titre') return vue(`<p class="k">Association de Sauvetage et de Secourisme Dieppe Côte d’Albâtre</p><h1>${esc(E.titre)}</h1><h2>${esc(E.lieu)}</h2><p class="k" style="margin-top:4vh;color:#F2A65A">Secourir · Aider · Protéger</p>`, E);
+    if (v === 'titre') return accueil(E);
     if (v === 'rebours') {
       setTimeout(() => {
         const maj = () => { const s = Math.max(0, Math.floor((new Date(E.date_ag) - Date.now()) / 1000)), el = document.getElementById('chr');
