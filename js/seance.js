@@ -6,7 +6,7 @@
   let D = null, onglet = 'votes', pause = false;
   const fermer = () => { $modal.innerHTML = ''; pause = false; };
   const fmtH = iso => iso ? new Date(iso).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}) : '';
-  const ONGLETS = [['votes', 'Votes'], ['questions', 'Questions'], ['ecran', 'Écran et diapositives'], ['seance', 'Séance']];
+  const ONGLETS = [['votes', 'Votes'], ['correspondance', 'Par correspondance'], ['questions', 'Questions'], ['ecran', 'Écran et diapositives'], ['seance', 'Séance']];
   const ETATS = {preparation: 'Préparation', accueil: 'Accueil ouvert', seance: 'Séance en cours', cloture: 'Séance close'};
 
   function squelette() {
@@ -16,7 +16,7 @@
   function bandeau() {
     const q = D.quorum, e = D.config.etat;
     document.getElementById('bandeau').innerHTML = `<div class="ligne" style="justify-content:space-between"><div><h2 style="margin:0">${esc(ETATS[e] || e)}</h2>
-      <p class="petit muted">${q.presents} présents · ${q.representes} représenté${q.representes > 1 ? 's' : ''} · <b>${q.voix} voix</b> · quorum ${q.seuil} ${q.atteint ? '✅' : '⏳'} · émargement ${q.clos ? '🔒 clôturé à ' + fmtH(q.clos) : 'ouvert'}</p></div>
+      <p class="petit muted">${q.presents} présents · ${q.representes} représenté${q.representes > 1 ? 's' : ''}${q.correspondance ? ' · ' + q.correspondance + ' par correspondance' : ''} · <b>${q.voix} voix</b> · quorum ${q.seuil} ${q.atteint ? '✅' : '⏳'} · émargement ${q.clos ? '🔒 clôturé à ' + fmtH(q.clos) : 'ouvert'}</p></div>
       <span class="pastille">${D.questions.filter(x => x.statut === 'attente').length} question(s) en attente</span></div>`;
   }
   // Ne pas redessiner pendant une saisie (champ actif) ou une fenêtre ouverte.
@@ -29,7 +29,7 @@
     const coches = new Set([...c.querySelectorAll('input[type=checkbox]:checked,input[type=radio]:checked')].map(i => (i.closest('[data-rid]') || {dataset: {}}).dataset.rid + i.name + ':' + i.value));
     const listes = Object.fromEntries([...c.querySelectorAll('select[name]')].map(x => [(x.closest('[data-rid]') || {dataset: {}}).dataset.rid + x.name, x.value]));
     const avant = c.innerHTML !== '';
-    ({votes, questions, ecran, seance})[onglet](c);
+    ({votes, correspondance, questions, ecran, seance})[onglet](c);
     if (avant && !force) {
       c.querySelectorAll('details[data-k]').forEach(d => { if (ouverts.has(d.dataset.k)) d.open = true; });
       c.querySelectorAll('input[type=checkbox],input[type=radio]').forEach(i => { const k = (i.closest('[data-rid]') || {dataset: {}}).dataset.rid + i.name + ':' + i.value; if (coches.has(k)) i.checked = true; });
@@ -47,8 +47,8 @@
       return `<p style="margin-top:8px"><b>${s.adoptee ? '✅ Adoptée' : '❌ Rejetée'}</b> · Pour ${s.pour} · Contre ${s.contre} · Abstention ${s.abst} · ${s.bulletins} bulletin(s)</p>`;
     }
     const e = R.election(res, r.nb_choix);
-    return `<ol style="margin:8px 0 0;padding-left:20px">${e.classement.map(o => `<li>${esc(o.libelle)} : <b>${o.voix}</b>${o.elu ? ' · élu(e)' : ''}${o.egalite ? ' · égalité' : ''}</li>`).join('')}</ol>
-      <p class="petit muted">${e.bulletins} bulletin(s) dont ${e.blancs} blanc(s)${e.egalite ? ' · égalité pour le dernier siège : à départager' : ''}</p>`;
+    return `<ol style="margin:8px 0 0;padding-left:20px">${e.classement.map(o => `<li>${esc(o.libelle)} : <b>${o.voix}</b>${o.elu ? (o.anciennete ? ' · élu(e) à l’ancienneté' : ' · élu(e)') : ''}${o.egalite && !o.elu ? ' · égalité' : ''}</li>`).join('')}</ol>
+      <p class="petit muted">${e.bulletins} bulletin(s) dont ${e.blancs} blanc(s)${e.note ? ' · ' + esc(e.note) : ''}</p>`;
   }
   function choixHtml(r, nomChamp) {
     const max = r.type === 'simple' ? 1 : r.nb_choix;
@@ -91,6 +91,35 @@
       if (r.type === 'simple' && ch.length !== 1) return S.toast('Choisissez la réponse du bulletin.', true);
       act('admin_papier_bulletin', {rid: id, choix: ch}, 'Bulletin saisi');
     });
+  }
+  // ---------------------------------------------------------------- votes par correspondance (règlement intérieur, article 8)
+  function correspondance(c) {
+    const nom = m => m.nom + ' ' + m.prenom;
+    const faits = D.membres.filter(m => m.correspondance);
+    const possibles = D.membres.filter(m => !m.correspondance && !m.present && !m.mandataire_id);
+    const points = D.resolutions.filter(r => !r.essai && (r.statut === 'brouillon' || r.statut === 'annonce'));
+    c.innerHTML = `<section class="carte"><h2>Votes par correspondance</h2>
+      <p class="petit muted">Saisissez chaque formulaire reçu au plus tard la veille de l’assemblée, après la répétition. Le membre ne pourra plus voter en séance ni donner pouvoir. Ses choix sont versés dans le décompte à l’ouverture de chaque vote, puis effacés.</p>
+      <h3 style="margin-top:14px">${faits.length} membre(s) ont voté par correspondance</h3>
+      ${faits.length ? `<div style="margin-top:6px">${faits.map(m => `<div class="ligne-m"><b style="flex:1">${esc(nom(m))}</b><button class="btn clair petit" data-retcorr="${m.id}">Retirer</button></div>`).join('')}</div>` : '<p class="muted petit">Aucun pour l’instant.</p>'}
+    </section>
+    <section class="carte" data-rid="corr"><h2>Saisir un formulaire</h2>
+      ${points.length ? `<label class="champ" style="max-width:420px">Adhérent<select name="corr_m"><option value="">Choisir…</option>${possibles.map(m => `<option value="${m.id}">${esc(nom(m))}</option>`).join('')}</select></label>
+      ${points.map(r => `<div class="vote-carte" style="margin-top:12px"><b>${esc(r.titre)}</b>${r.type === 'election' ? ` <span class="petit muted">· ${r.nb_choix} choix au plus</span>` : ''}
+        <div style="margin-top:4px">${choixHtml(r, 'corr_' + r.id)}${r.type === 'election' ? `<label style="display:inline-flex;gap:6px;align-items:center;margin:4px 10px 4px 0"><input type="checkbox" name="corrb_${r.id}" value="1">Bulletin blanc</label>` : ''}</div>
+        <p class="petit muted">Rien de coché : le membre ne s’est pas exprimé sur ce point.</p></div>`).join('')}
+      <div class="ligne" style="margin-top:12px"><button class="btn" id="corr_ok">Enregistrer le vote par correspondance</button></div>`
+      : '<p class="muted petit">Aucune résolution à venir : créez d’abord les résolutions dans l’onglet Votes.</p>'}</section>`;
+    c.querySelectorAll('[data-retcorr]').forEach(b => b.onclick = () => confirm('Retirer ce vote par correspondance ?') && act('admin_correspondance_retirer', {i: +b.dataset.retcorr}, 'Vote par correspondance retiré'));
+    const ok = document.getElementById('corr_ok');
+    if (ok) ok.onclick = () => {
+      const box = c.querySelector('[data-rid="corr"]'), i = +box.querySelector('[name="corr_m"]').value;
+      if (!i) return S.toast('Choisissez l’adhérent.', true);
+      const votes = points.map(r => ({rid: r.id, choix: lireChoix(box, 'corr_' + r.id), blanc: !!box.querySelector(`[name="corrb_${r.id}"]:checked`)}))
+        .filter(v => v.choix.length || v.blanc).map(v => ({rid: v.rid, choix: v.blanc ? [] : v.choix}));
+      if (!votes.length) return S.toast('Aucun choix coché sur ce formulaire.', true);
+      act('admin_correspondance', {i, votes}, 'Vote par correspondance enregistré');
+    };
   }
   function carteVote(r) {
     const tags = `<span class="tag">${r.essai ? 'essai' : r.type === 'simple' ? 'résolution' : 'élection · ' + r.nb_choix + ' siège(s)'}</span> <span class="tag">${r.secret ? '🔒 secret' : 'nominatif'}</span>`;

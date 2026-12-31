@@ -163,9 +163,15 @@
     const ent = lignes[iEnt].map(norm);
     const col = re => ent.findIndex(c => re.test(c));
     const iN = col(/^nom( de famille)?$/), iP = col(/^prenom/), iE = col(/e-?mail|courriel/), iA = col(/^(id|identifiant)( du| de)?( contact)?$|^id contact|numero de contact/);
-    const rows = lignes.slice(iEnt + 1).map(l => ({nom: l[iN] || '', prenom: iP >= 0 ? l[iP] : '', email: iE >= 0 ? l[iE] : '', ac_id: iA >= 0 ? String(l[iA] || '') : ''})).filter(r => String(r.nom).trim());
+    // Date d'adhésion (départage à l'ancienneté, règlement intérieur art. 9) : de préférence la première adhésion.
+    const iD = ((i => i >= 0 ? i : col(/adhesion|membre depuis|date d.?inscription/))(col(/premiere adhesion|1re adhesion|date de debut d.?adhesion/)));
+    const jour = v => { if (v === '' || v == null) return '';
+      if (typeof v === 'number' || /^\d{4,5}(\.\d+)?$/.test(String(v))) { const n = +v; if (n > 3000 && n < 80000) return new Date(Date.UTC(1899, 11, 30) + Math.floor(n) * 864e5).toISOString().slice(0, 10); }
+      let m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/.exec(String(v).trim()); if (m) return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+      m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v).trim()); return m ? m[0] : ''; };
+    const rows = lignes.slice(iEnt + 1).map(l => ({nom: l[iN] || '', prenom: iP >= 0 ? l[iP] : '', email: iE >= 0 ? l[iE] : '', ac_id: iA >= 0 ? String(l[iA] || '') : '', adhesion: iD >= 0 ? jour(l[iD]) : ''})).filter(r => String(r.nom).trim());
     const p = document.getElementById('previsu');
-    p.innerHTML = `<div class="encadre" style="margin-top:12px"><p><b>${rows.length} adhérent(s) trouvé(s).</b> Colonnes reconnues : nom${iP >= 0 ? ', prénom' : ''}${iE >= 0 ? ', e-mail' : ' (pas de colonne e-mail !)'}${iA >= 0 ? ', identifiant AssoConnect' : ''}.</p>
+    p.innerHTML = `<div class="encadre" style="margin-top:12px"><p><b>${rows.length} adhérent(s) trouvé(s).</b> Colonnes reconnues : nom${iP >= 0 ? ', prénom' : ''}${iE >= 0 ? ', e-mail' : ' (pas de colonne e-mail !)'}${iA >= 0 ? ', identifiant AssoConnect' : ''}${iD >= 0 ? ', date d’adhésion' : ' (pas de date d’adhésion : le départage d’une égalité à l’élection ne sera pas possible)'}.</p>
       <table class="liste" style="margin:8px 0"><tbody>${rows.slice(0, 4).map(r => `<tr><td>${esc(r.nom)}</td><td>${esc(r.prenom)}</td><td>${esc(r.email)}</td></tr>`).join('')}</tbody></table>
       <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="desact"> Retirer de la liste les adhérents absents de ce fichier (ex. cotisation non renouvelée)</label>
       <div class="ligne" style="margin-top:10px"><button class="btn" id="go">Importer</button></div></div>`;

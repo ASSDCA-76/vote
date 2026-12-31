@@ -40,8 +40,10 @@
     if (r.statut === 'annonce') return vue(`<p class="k">Prochain vote</p><h1>${esc(r.titre)}</h1>${r.secret ? '<h2>🔒 Vote à bulletin secret</h2>' : `<h2>Demandes de vote à bulletin secret : ${r.demandes} / ${r.seuil}</h2><p style="font-size:2.6vh;opacity:.8">Un quart des présents peut demander le scrutin secret depuis son téléphone.</p>`}`, E);
     if (r.statut === 'ouvert') {
       const pct = r.voix_attendues ? Math.round(r.bulletins / r.voix_attendues * 100) : 0;
-      return vue(`${entete}${r.type === 'election' ? `<div class="grille" style="grid-template-columns:repeat(auto-fit,minmax(18vw,1fr))">${r.options.map(o => `<div class="case" style="text-align:center;font-size:3vh;font-weight:700">${esc(o.libelle)}</div>`).join('')}</div>
-        <p style="font-size:2.4vh;opacity:.8;margin-top:2vh">${r.nb_choix} choix possible(s) · les résultats s’afficheront à la clôture du vote</p>` : `<h2 style="opacity:.85">Votez sur votre téléphone</h2>`}
+      if (r.type === 'election' && r.resultats) return vue(`${entete}${course(R.election(r.resultats, r.nb_choix), r.nb_choix, true)}
+        <p style="font-size:2.4vh;opacity:.8;margin-top:1.5vh">${r.nb_choix} siège(s) · classement en direct</p>
+        <p style="font-size:5vh;font-weight:800;margin-top:1vh">${r.bulletins} <span style="font-size:3vh;opacity:.7">/ ${r.voix_attendues} voix</span></p><div class="barre"><div style="width:${pct}%"></div></div>`, E);
+      return vue(`${entete}<h2 style="opacity:.85">Votez sur votre téléphone</h2>
         <p class="gros" style="margin-top:3vh">${r.bulletins} <span style="font-size:5vh;opacity:.7">/ ${r.voix_attendues} voix</span></p><div class="barre"><div style="width:${pct}%"></div></div>`, E);
     }
     // clos : résultats
@@ -50,9 +52,27 @@
       return vue(`${entete}<p style="margin:1vh 0 3vh"><span class="${s.adoptee ? 'adopte' : 'rejete'}">${r.essai ? '✔ Tout fonctionne' : s.adoptee ? '✔ Adoptée' : '✖ Rejetée'}</span></p>
         ${ligne('Pour', s.pour)}${ligne('Contre', s.contre)}${ligne('Abstention', s.abst)}<p style="font-size:2.4vh;opacity:.8;margin-top:2vh">${s.bulletins} bulletin(s) sur ${r.voix_attendues} voix</p>`, E);
     }
-    const e = R.election(r.resultats, r.nb_choix), max = Math.max(1, ...e.classement.map(o => o.voix));
-    return vue(`${entete}<div style="margin-top:2vh">${e.classement.map((o, i) => `${i === r.nb_choix ? '<div class="seuil"></div>' : ''}<div class="l ${o.elu ? 'elu' : ''}"><span class="n">${o.rang}. ${esc(o.libelle)}</span><div class="b"><div style="width:${o.voix / max * 100}%"></div></div><span class="c">${o.voix}</span></div>`).join('')}</div>
-      <p style="font-size:2.4vh;opacity:.8;margin-top:2vh">${e.bulletins} bulletin(s) dont ${e.blancs} blanc(s) · ${r.nb_choix} siège(s)${e.egalite ? ' · égalité pour le dernier siège' : ''}</p>`, E);
+    const e = R.election(r.resultats, r.nb_choix);
+    return vue(`${entete}${course(e, r.nb_choix, false)}
+      <p style="font-size:2.4vh;opacity:.8;margin-top:1.5vh">${e.bulletins} bulletin(s) dont ${e.blancs} blanc(s) · ${r.nb_choix} siège(s)</p>${e.note ? `<p style="font-size:2.4vh;color:#F2A65A;margin-top:.5vh">${esc(e.note)}</p>` : ''}`, E);
+  }
+
+  // Élection : une ligne par candidat, placée selon son rang ; l'écran anime les montées et descentes entre deux relevés.
+  const PAS = 8;
+  function course(e, nb, direct) {
+    const max = Math.max(1, ...e.classement.map(o => o.voix));
+    return `<div class="course" style="height:${e.classement.length * PAS}vh">${nb < e.classement.length ? `<div class="seuil" style="top:${nb * PAS - .6}vh"></div>` : ''}
+      ${e.classement.map((o, i) => `<div class="l ${i < nb && (o.elu || direct) ? 'elu' : ''}" data-o="${o.id}" data-top="${i * PAS}vh" data-w="${o.voix / max * 100}%" style="top:${i * PAS}vh">
+        <span class="r">${o.rang}</span><span class="n">${esc(o.libelle)}${o.anciennete ? ' <small>(ancienneté)</small>' : ''}</span><div class="b"><div style="width:${o.voix / max * 100}%"></div></div><span class="c">${o.voix}</span></div>`).join('')}</div>`;
+  }
+  const calme = matchMedia('(prefers-reduced-motion: reduce)');
+  function animer(avant) {
+    if (calme.matches) return;
+    const l = $e.querySelectorAll('.course .l[data-o]');
+    l.forEach(el => { const a = avant[el.dataset.o], b = el.querySelector('.b div'); if (!a) return;
+      el.style.transition = 'none'; b.style.transition = 'none'; el.style.top = a.top; b.style.width = a.w; });
+    void $e.offsetHeight;
+    l.forEach(el => { const b = el.querySelector('.b div'); el.style.transition = ''; b.style.transition = ''; el.style.top = el.dataset.top; b.style.width = el.dataset.w; });
   }
 
   async function tour() {
@@ -60,7 +80,11 @@
       const E = await rpc('ecran_etat', {k: cle});
       if (E.diapo && E.diapo !== diapoId) { const src = await rpc('ecran_diapo', {k: cle, i: E.diapo}); diapoId = E.diapo; diapoSrc = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(src || '') ? src : ''; dernier = ''; }
       const k = JSON.stringify(E);
-      if (k !== dernier) { dernier = k; $e.innerHTML = rendre(E); }
+      if (k !== dernier) {
+        dernier = k; const avant = {};
+        $e.querySelectorAll('.course .l[data-o]').forEach(el => { avant[el.dataset.o] = {top: el.style.top, w: el.querySelector('.b div').style.width}; });
+        $e.innerHTML = rendre(E); animer(avant);
+      }
     } catch (e) {
       if (e.code === '28000') { $e.innerHTML = '<div class="v"><h1>Écran non autorisé</h1><h2>Ouvrez le lien d’écran donné par la régie.</h2></div>'; return; }
     }

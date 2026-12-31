@@ -48,7 +48,7 @@
     if (dernier && (!r || r.statut !== 'ouvert')) {
       let res;
       if (dernier.type === 'simple') { const s = R.simple(dernier.resultats); res = `<b>${s.adoptee ? '✅ Adoptée' : '❌ Rejetée'}</b> · Pour ${s.pour} · Contre ${s.contre} · Abst. ${s.abst}`; }
-      else { const e = R.election(dernier.resultats, dernier.nb_choix); res = 'Élus : ' + e.classement.filter(o => o.elu).map(o => esc(o.libelle) + ' (' + o.voix + ')').join(', ') + (e.egalite ? ' · égalité à départager' : ''); }
+      else { const e = R.election(dernier.resultats, dernier.nb_choix); res = 'Élus : ' + e.classement.filter(o => o.elu).map(o => esc(o.libelle) + ' (' + o.voix + ')').join(', ') + (e.egalite ? (e.departage ? ' · égalité départagée à l’ancienneté' : ' · égalité à trancher') : ''); }
       h += `<div class="encadre" style="margin-top:14px"><p class="petit muted">Dernier résultat</p><p><b>${esc(dernier.titre)}</b></p><p class="petit">${res}</p>
         <p style="margin-top:8px"><button class="btn clair petit" data-res="${dernier.id}">Afficher à l’écran</button></p></div>`;
     }

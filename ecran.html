@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://akhbpmcutcbuaaixcttr.supabase.co https://login.microsoftonline.com https://graph.microsoft.com; frame-src https://login.microsoftonline.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <title>Écran – AG ASSDCA</title><link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="fonts.css?v=32.13">
+<link rel="stylesheet" href="fonts.css?v=33">
 <style>
 html,body{margin:0;height:100%;background:#1C1C68;color:#fff;font-family:'Open Sans',sans-serif;overflow:hidden}
 #e{position:fixed;inset:0;display:flex;flex-direction:column}
@@ -19,6 +19,10 @@ h2{font-family:Montserrat,sans-serif;font-weight:700;font-size:4.2vh;margin:1vh 
 .l{display:flex;align-items:center;gap:2vw;margin:1.3vh 0;font-size:3.2vh}.l .n{width:28vw}.l .b{flex:1;height:3.4vh;background:rgba(255,255,255,.12);border-radius:1vh;overflow:hidden}.l .b div{height:100%;background:#7FD6A5}
 .l .c{width:9vw;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 .elu{color:#7FD6A5}.seuil{border-top:.5vh dashed #F2A65A;margin:1vh 0}
+.course{position:relative;margin-top:2vh}.course .l{position:absolute;left:0;right:0;margin:0;height:6.6vh;transition:top .8s cubic-bezier(.3,.9,.3,1)}
+.course .l .b div{transition:width .8s ease}.course .seuil{position:absolute;left:0;right:0;margin:0}
+.course .r{width:4vw;font-family:Montserrat,sans-serif;font-weight:800;opacity:.7;font-variant-numeric:tabular-nums}.course small{font-size:2.2vh;opacity:.8}
+@media (prefers-reduced-motion:reduce){.course .l,.course .l .b div{transition:none}}
 img.diapo{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 .pied{position:fixed;left:0;right:0;bottom:0;padding:1.2vh 3vw;display:flex;justify-content:space-between;font-size:2vh;opacity:.75}
 #plein{position:fixed;top:1vh;right:1vw;z-index:5;background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:1vh;padding:1vh 1.5vw;font-size:1.8vh;cursor:pointer}
@@ -29,7 +33,7 @@ img.diapo{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;backg
 <body>
 <div id="e"><div class="v"><p class="k">Connexion…</p></div></div>
 <button id="plein">Plein écran</button>
-<script src="config.js?v=32.13"></script>
-<script src="js/api.js?v=32.13"></script><script src="js/resultats.js?v=32.13"></script><script src="js/ecran.js?v=32.13"></script>
+<script src="config.js?v=33"></script>
+<script src="js/api.js?v=33"></script><script src="js/resultats.js?v=33"></script><script src="js/ecran.js?v=33"></script>
 </body>
 </html>

@@ -19,13 +19,13 @@
       } else {
         const e = R.election(r.resultats, r.nb_choix), elus = e.classement.filter(o => o.elu);
         t = `<p>${r.description ? esc(r.description) + '<br>' : ''}Scrutin ${r.secret ? 'secret' : 'nominatif'}, ${r.nb_choix} siège(s) à pourvoir : ${e.bulletins} bulletin(s) dont ${e.blancs} blanc(s), pour ${r.voix_attendues} voix.</p>
-          <table><tr><th>Candidat</th><th>Voix</th><th></th></tr>${e.classement.map(o => `<tr><td>${esc(o.libelle)}</td><td>${o.voix}</td><td>${o.elu ? 'élu(e)' : o.egalite ? 'égalité' : ''}</td></tr>`).join('')}</table>
-          <p><b>${elus.length > 1 ? 'Sont élus' : elus.length ? 'Est élu(e)' : 'Aucun élu'}</b>${elus.length ? ' : ' + elus.map(o => esc(o.libelle)).join(', ') : ''}.${e.egalite ? ' Égalité pour le dernier siège, départagée comme indiqué ci-dessous.' : ''}</p>`;
+          <table><tr><th>Candidat</th><th>Voix</th><th></th></tr>${e.classement.map(o => `<tr><td>${esc(o.libelle)}</td><td>${o.voix}</td><td>${o.elu ? (o.anciennete ? 'élu(e) à l’ancienneté' : 'élu(e)') : o.egalite ? 'égalité' : ''}</td></tr>`).join('')}</table>
+          <p><b>${elus.length > 1 ? 'Sont élus' : elus.length ? 'Est élu(e)' : 'Aucun élu'}</b>${elus.length ? ' : ' + elus.map(o => esc(o.libelle)).join(', ') : ''}.${e.note ? ' ' + esc(e.note) : ''}</p>`;
       }
       return `<h2>${i + 1}. ${esc(r.titre)}</h2>${t}`;
     }).join('');
     const quest = P.questions.length ? P.questions.map(x => `<p><b>${esc(x.auteur || 'Question de la salle')}</b>${x.theme ? ' (' + esc(x.theme) + ')' : ''} : ${esc(x.texte)}<br><i>Réponse :</i> ${esc(x.reponse || '—')}</p>`).join('') : '<p>Aucune question n’a été posée.</p>';
-    const emarg = P.membres.map(m => `<tr><td>${esc(m.nom)} ${esc(m.prenom)}</td><td>${m.present ? (m.sans_telephone ? 'Présent (bulletins papier)' : 'Présent') : 'Représenté par ' + esc(m.mandataire || '?')}</td>
+    const emarg = P.membres.map(m => `<tr><td>${esc(m.nom)} ${esc(m.prenom)}</td><td>${m.present ? (m.sans_telephone ? 'Présent (bulletins papier)' : 'Présent') : m.correspondance ? 'Vote par correspondance' : 'Représenté par ' + esc(m.mandataire || '?')}</td>
       <td>${/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(m.signature || '') ? `<img src="${esc(m.signature)}" alt="signature">` : m.present && m.sans_telephone ? 'signature sur papier' : ''}</td><td>${fmtH(m.signe_le)}</td></tr>`).join('');
 
     $page.innerHTML = `<div class="outils carte pasimp"><h2>Compléter avant d’imprimer</h2>
@@ -38,7 +38,7 @@
         <h1>Procès-verbal de l’${esc(c.titre.charAt(0).toLowerCase() + c.titre.slice(1))}</h1>
         <p>Le ${esc(fmtD(c.date_ag))}, les membres de l’ASSDCA se sont réunis en assemblée générale ordinaire, ${esc(c.lieu)}, ${esc(c.adresse)}, sur convocation du Président.</p>
         <p>La séance est ouverte à <b>${v('ouverture') || fmtH(c.date_ag)}</b> sous la présidence de <b>${v('president') || 'Morgan JOVELIN, Président'}</b>${pv.secretaire ? `, <b>${v('secretaire')}</b> étant secrétaire de séance` : ''}.</p>
-        <p>Il est établi une feuille de présence, émargée par chaque membre présent. Sur ${q.membres} membres, <b>${q.presents} sont présents et ${q.representes} représenté${q.representes > 1 ? 's' : ''}</b>, soit ${q.voix} voix. Le quorum, fixé à ${q.seuil} voix, est ${q.atteint ? '<b>atteint</b> : l’assemblée peut valablement délibérer' : '<b>non atteint</b>'}.</p>
+        <p>Il est établi une feuille de présence, émargée par chaque membre présent. Sur ${q.membres} membres, <b>${q.presents} sont présents et ${q.representes} représenté${q.representes > 1 ? 's' : ''}</b>${q.correspondance ? `, et ${q.correspondance} ont voté par correspondance` : ''}, soit ${q.voix} voix. Le quorum, fixé à ${q.seuil} voix, est ${q.atteint ? '<b>atteint</b> : l’assemblée peut valablement délibérer' : '<b>non atteint</b>'}.</p>
         <p>Les votes ont été réalisés par voie électronique depuis le téléphone des membres, avec des bulletins papier pour les membres qui en ont fait la demande.</p>
         <h2>Ordre du jour</h2><ol>${(c.odj || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol>
         ${res || '<p>Aucun vote n’a été clos.</p>'}
@@ -47,7 +47,7 @@
         <p style="margin-top:14px">L’ordre du jour étant épuisé, la séance est levée à <b>${v('levee') || '…'}</b>.</p>
         <div class="sigs"><div>Le président de séance<br>${v('president') || 'Morgan JOVELIN'}</div><div>Le secrétaire de séance<br>${v('secretaire')}</div></div></article>
       <article class="doc saut" id="emarg" style="margin-top:16px"><header><img src="logo.png" alt=""><div><b>ASSDCA</b><br>Feuille d’émargement</div></header>
-        <h1>Feuille d’émargement – ${esc(c.titre)}</h1><p>${esc(fmtD(c.date_ag))} · ${esc(c.lieu)} · ${q.presents} présents, ${q.representes} représenté${q.representes > 1 ? 's' : ''}, ${q.voix} voix</p>
+        <h1>Feuille d’émargement – ${esc(c.titre)}</h1><p>${esc(fmtD(c.date_ag))} · ${esc(c.lieu)} · ${q.presents} présents, ${q.representes} représenté${q.representes > 1 ? 's' : ''}${q.correspondance ? ', ' + q.correspondance + ' par correspondance' : ''}, ${q.voix} voix</p>
         <table><tr><th>Membre</th><th>Qualité</th><th>Signature</th><th>Heure</th></tr>${emarg}</table></article>`;
     document.getElementById('sv').onclick = enregistrer;
     const imp = cls => async () => { await enregistrer(true); rendre(); document.body.className = cls; window.print(); };
