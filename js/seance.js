@@ -210,11 +210,14 @@
   // ---------------------------------------------------------------- écran et diapositives
   async function ecran(c) {
     const cle = D.config.ecran_cle, lien = C.base + 'ecran.html#k=' + cle, vue = (D.config.ecran || {}).vue;
-    const VUES = [['diapo', 'Diapositives'], ['rebours', 'Compte à rebours'], ['quorum', 'Quorum'], ['vote', 'Vote en cours'], ['questions', 'Questions'], ['bilan', 'Bilan des votes'], ['titre', 'Titre de l’AG']];
+    const VUES = [['diapo', 'Diapositives', '🖼️', 'La présentation, pilotée au pupitre'], ['rebours', 'Compte à rebours', '⏱️', 'Avant l’ouverture de la séance'],
+      ['quorum', 'Quorum', '👥', 'Présents, représentés, voix'], ['vote', 'Vote en cours', '🗳️', 'Participation et classement en direct'],
+      ['questions', 'Questions', '🎤', 'Qui a la parole'], ['bilan', 'Bilan des votes', '✅', 'Adoptée ou rejetée, totaux'], ['titre', 'Titre de l’AG', '🏛️', 'Écran d’accueil de l’association']];
     c.innerHTML = `<section class="carte"><h2>Écran de la salle</h2><p class="petit">Sur le PC relié au vidéoprojecteur, ouvrez ce lien en plein écran (touche F11) :</p>
       <p class="petit" style="word-break:break-all;margin:6px 0"><a href="${esc(lien)}" target="_blank" rel="noopener">${esc(lien)}</a></p>
       <div class="ligne"><button class="btn clair petit" id="cp">Copier le lien</button><button class="btn clair petit" id="nk">Nouveau lien (l’ancien ne marche plus)</button></div>
-      <h3 style="margin-top:14px">Afficher</h3><div class="ligne" style="margin-top:6px">${VUES.map(([k, l]) => `<button class="btn ${vue === k ? '' : 'clair'} petit" data-vue="${k}">${l}</button>`).join('')}</div></section>
+      <h3 style="margin-top:16px">Afficher sur l’écran de la salle</h3><div class="vtuiles">${VUES.map(([k, l, ic, d]) => `<button class="vtuile ${vue === k ? 'on' : ''}" data-vue="${k}" aria-pressed="${vue === k}">
+        <span class="vic">${ic}</span><span class="vtx"><b>${l}</b><small>${d}</small></span>${vue === k ? '<span class="vdirect">● À l’écran</span>' : ''}</button>`).join('')}</div></section>
       <section class="carte"><h2>Diapositives</h2><p class="petit">Enregistrez votre PowerPoint en PDF (Fichier > Exporter > PDF), puis choisissez-le ici. Chaque page devient une diapositive pilotée depuis le pupitre.</p>
       <p class="petit muted" style="margin-top:6px">${D.diapos.length} diapositive(s) chargée(s).</p>
       <div class="ligne" style="margin-top:8px"><input type="file" id="pdf" accept="application/pdf"></div><div id="prog" style="margin-top:8px"></div></section>

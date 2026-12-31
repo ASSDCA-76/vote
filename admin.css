@@ -49,3 +49,15 @@ button.dvign:hover img{transform:scale(1.03)}.dvign img{transition:transform .25
 .dtitre{font-size:13px;line-height:1.3;color:#1C1C68;min-height:2.6em}
 .dpied select{width:100%;font-size:13px;padding:7px 8px;border:1px solid #D0D5DD;border-radius:9px;background:#F8FAFA}
 .dcarte.vote .dpied select{border-color:#F2A65A;background:#FFF6EC}
+
+/* choix de l'affichage de l'écran de la salle */
+.vtuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:10px}
+.vtuile{position:relative;display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border:2px solid #E4E7EC;border-radius:14px;background:#F8FAFA;transition:border-color .2s,box-shadow .2s,transform .15s}
+.vtuile:hover{border-color:#B9BEDF;box-shadow:0 6px 16px rgba(28,28,104,.10);transform:translateY(-1px)}
+.vic{flex:none;width:44px;height:44px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 1px 3px rgba(16,24,40,.1)}
+.vtx{display:flex;flex-direction:column;line-height:1.25}
+.vtx b{font-family:Montserrat,sans-serif;color:#1C1C68;font-size:14px}
+.vtx small{color:#5A5A7A;font-size:12px;margin-top:2px}
+.vtuile.on{background:#1C1C68;border-color:#1C1C68;box-shadow:0 6px 18px rgba(28,28,104,.28)}
+.vtuile.on .vtx b{color:#fff}.vtuile.on .vtx small{color:#C9CCEA}.vtuile.on .vic{background:rgba(255,255,255,.14);box-shadow:none}
+.vdirect{position:absolute;top:8px;right:10px;font:700 10px/1 Montserrat,sans-serif;color:#7FD6A5;letter-spacing:.03em;text-transform:uppercase}
