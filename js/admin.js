@@ -395,6 +395,8 @@
       <h2 style="margin-top:18px">Le dîner</h2>
       <div class="grille2"><label class="champ">Prix<input name="diner_prix" value="${esc(c.diner_prix || '')}"></label><label class="champ">Paiement au plus tard le<input name="diner_limite" value="${esc(c.diner_limite || '')}"></label></div>
       <label class="champ" style="margin-top:12px">Lien de paiement AssoConnect<input name="diner_lien" value="${esc(c.diner_lien || '')}"></label>
+      <h2 style="margin-top:18px">Page publique</h2>
+      <div class="grille2"><label class="champ">Lien de paiement de la cotisation (AssoConnect)<input name="cotisation_lien" placeholder="https://…" value="${esc(c.cotisation_lien || '')}"></label><label class="champ">Adresse de contact affichée<input name="contact" type="email" placeholder="contact@assdca.fr" value="${esc(c.contact || '')}"></label></div>
       <div class="grille2" style="margin-top:12px"><label class="champ">Entrée<input name="m0" value="${esc(menu[0] || '')}"></label><label class="champ">Plat<input name="m1" value="${esc(menu[1] || '')}"></label><label class="champ">Dessert<input name="m2" value="${esc(menu[2] || '')}"></label></div>
       <h2 style="margin-top:18px">Envoi des e-mails</h2>
       <label class="champ">Adresse d’envoi<input name="expediteur" type="email" value="${esc(c.expediteur || '')}"></label>
@@ -417,8 +419,9 @@
       ev.preventDefault();
       const v = n => f[n].value.trim();
       const nouvelle = {titre: v('titre'), date_ag: new Date(f.date_ag.value).toISOString(), accueil: v('accueil'), lieu: v('lieu'), adresse: v('adresse'), candidatures: v('candidatures'),
-        odj: f.odj.value.split('\n').map(x => x.trim()).filter(Boolean), diner_prix: v('diner_prix'), diner_limite: v('diner_limite'), diner_lien: v('diner_lien'),
+        odj: f.odj.value.split('\n').map(x => x.trim()).filter(Boolean), diner_prix: v('diner_prix'), diner_limite: v('diner_limite'), diner_lien: v('diner_lien'), cotisation_lien: v('cotisation_lien'), contact: v('contact'),
         diner_menu: [v('m0'), v('m1'), v('m2')].filter(Boolean), expediteur: v('expediteur')};
+      if (nouvelle.cotisation_lien && !/^https:\/\/[^\s"<>]+$/.test(nouvelle.cotisation_lien)) return message('Le lien de la cotisation doit commencer par https://', true);
       try { config = await appel('admin_config', {nouvelle}); message('Réglages enregistrés'); } catch (e) { message(e.message, true); }
     };
     const p = document.getElementById('fp');

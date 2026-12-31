@@ -126,3 +126,5 @@ body.vitrine .rebours>*:not(.diapos):not(.vitrine-logos){position:relative;z-ind
   .vitrine-logos{width:440px;height:480px;margin-top:-210px}
   .vitrine-logos span{height:440px;width:440px;padding:72px}
 }
+.c-faq details{border-top:1px solid #E4E7EC;padding:10px 0}.c-faq details:first-of-type{border-top:0}
+.c-faq summary{cursor:pointer;font-weight:700;color:#1C1C68;list-style-position:outside}.c-faq details p{margin:6px 0 0;color:#344054}

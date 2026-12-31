@@ -70,6 +70,9 @@
           <div class="etape"><i>4</i><p><b>Pendant l’assemblée :</b> chaque vote s’ouvre sur votre écran. Vous choisissez, vous confirmez, c’est enregistré.</p></div>
         </div>
         <p class="petit muted" style="margin-top:10px">Pas de smartphone ? Un bulletin papier vous sera remis à l’accueil.</p></section>
+      <section class="carte c-cotis"><h2>Pour voter : être à jour de cotisation</h2>
+        <p>Seuls les membres à jour de leur cotisation peuvent voter et recevoir un pouvoir. Si vous n’avez pas encore réglé votre cotisation, faites-le avant l’assemblée : vous gagnerez du temps à l’accueil.</p>
+        ${/^https:\/\//.test(c.cotisation_lien || '') ? `<a class="btn large" href="${esc(c.cotisation_lien)}" target="_blank" rel="noopener" style="margin-top:12px">Régler ma cotisation</a>` : `<p class="petit muted" style="margin-top:8px">Un doute ? Écrivez-nous${c.contact ? ` à <a href="mailto:${esc(c.contact)}">${esc(c.contact)}</a>` : ''}.</p>`}</section>
       ${/^https:\/\//.test(c.diner_lien || '') ? `<section class="carte c-diner"><img class="photo-lieu" src="img/lieux/salle-ango.webp" alt="La salle Ango du Grand Casino de Dieppe" hidden><h2>Dîner de l’assemblée générale</h2>
         <p>À l’issue de l’assemblée, un dîner réunira les adhérents qui le souhaitent. <b>Participation : ${esc(c.diner_prix)} par personne</b>, à régler en ligne au plus tard le <b>${esc(c.diner_limite)}</b>.</p>
         ${menu.length ? `<div class="menu">${menu.map((x, i) => `<p><b>${lab[i] || ''}</b><br>${esc(x)}</p>`).join('')}</div>` : ''}
@@ -77,8 +80,11 @@
       <section class="carte"><h2>Vous ne pourrez pas venir ?</h2>
         <p>Vous pouvez donner pouvoir à un autre membre (2 pouvoirs maximum par membre, article 11 des statuts). Remplissez le formulaire de pouvoir : votre mandataire le présentera à l’accueil.</p>
         <div class="ligne" style="margin-top:12px"><a class="btn clair" href="convocation.pdf" target="_blank" rel="noopener">📄 Convocation et formulaire de pouvoir</a></div></section>
+      <section class="carte c-faq"><h2>Questions fréquentes</h2>
+        <details><summary>Je n’ai pas de smartphone.</summary><p>Présentez-vous à l’accueil : on vous remet des bulletins papier, comptés avec les votes des téléphones.</p></details><details><summary>Mon téléphone est déchargé ou s’éteint.</summary><p>Pensez à le charger avant de venir. S’il s’éteint, rallumez-le et rouvrez la page : vous retrouvez vos votes. Sinon, l’accueil vous remet des bulletins papier.</p></details><details><summary>J’arrive en retard.</summary><p>Présentez-vous à l’accueil. Tant que l’émargement n’est pas clos, vous pouvez voter les résolutions qui restent.</p></details><details><summary>J’ai perdu ma convocation ou mon QR code.</summary><p>Aucun problème : scannez le QR code affiché à l’entrée, votre téléphone affiche un code à 4 chiffres, et l’accueil vous retrouve.</p></details><details><summary>Peut-on savoir ce que j’ai voté ?</summary><p>Non pour les votes à bulletin secret, dont l’élection du conseil d’administration : l’application enregistre seulement que vous avez voté.</p></details>
+        ${c.contact ? `<p class="petit" style="margin-top:12px">Une autre question ? Écrivez-nous à <a href="mailto:${esc(c.contact)}">${esc(c.contact)}</a>.</p>` : ''}</section>
       </div>
-      <p class="pied">Données personnelles : utilisées uniquement pour l’émargement, le vote et le procès-verbal de l’assemblée, puis effacées après archivage.<br>ASSDCA · 8 rue Léon Rogé, 76200 Dieppe</p></div>`;
+      <p class="pied">Données personnelles : utilisées uniquement pour l’émargement, le vote et le procès-verbal de l’assemblée, puis effacées après archivage.<br>ASSDCA · 8 rue Léon Rogé, 76200 Dieppe${c.contact ? ` · <a href="mailto:${esc(c.contact)}">${esc(c.contact)}</a>` : ''}</p></div>`;
 
     document.querySelectorAll('.photo-lieu').forEach(i => { i.onload = () => { i.hidden = false; }; if (i.complete && i.naturalWidth) i.hidden = false; });
     clearInterval(window.__diapos);
