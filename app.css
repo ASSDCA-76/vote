@@ -1,0 +1,54 @@
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:#F1F4F4;color:#101828;font:16px/1.5 'Open Sans',system-ui,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:Montserrat,system-ui,sans-serif;color:#1C1C68;line-height:1.2}
+h1{font-size:26px;font-weight:800}h2{font-size:19px;font-weight:700}h3{font-size:15px;font-weight:700}
+a{color:#1C1C68}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #7FD6A5;outline-offset:2px}
+
+/* bandeau */
+.bandeau{background:#1C1C68;color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px}
+.bandeau img{width:44px;height:44px;border-radius:50%;background:#fff}
+.bandeau b{font-family:Montserrat,sans-serif;font-weight:800;font-size:18px;letter-spacing:.04em;display:block}
+.bandeau small{opacity:.8;font-size:13px}
+.demo{background:#F2A65A;color:#1C1C68;text-align:center;font-weight:700;font-size:13px;padding:6px}
+
+/* cartes */
+.page{max-width:720px;margin:0 auto;padding:18px 14px 40px;display:flex;flex-direction:column;gap:14px}
+.carte{background:#fff;border-radius:16px;padding:18px;box-shadow:0 1px 3px rgba(16,24,40,.08)}
+.carte h2{margin-bottom:10px}
+.muted{color:#5A5A7A}
+.petit{font-size:13px}
+
+/* boutons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 18px;font-weight:700;text-decoration:none;background:#1C1C68;color:#fff}
+.btn.clair{background:#F1F4F4;color:#1C1C68}
+.btn.vert{background:#7FD6A5;color:#1C1C68}
+.btn.orange{background:#F2A65A;color:#1C1C68}
+.btn.rouge{background:#B42318;color:#fff}
+.btn.petit{padding:7px 12px;font-size:14px;border-radius:10px}
+.btn.large{width:100%}
+
+/* compte à rebours */
+.rebours{background:linear-gradient(135deg,#1C1C68,#2E2E8A);color:#fff;border-radius:20px;padding:22px 18px;text-align:center}
+.rebours .kick{font-family:Montserrat,sans-serif;font-weight:700;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#7FD6A5}
+.rebours h1{color:#fff;font-size:24px;margin:8px 0 16px}
+.chrono{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:420px;margin:0 auto}
+.chrono div{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 4px}
+.chrono b{display:block;font-family:Montserrat,sans-serif;font-weight:800;font-size:32px;font-variant-numeric:tabular-nums;line-height:1.1}
+.chrono span{font-size:12px;opacity:.8}
+.rebours .quand{margin-top:16px;font-size:15px}
+
+/* listes */
+ol.odj{margin:0;padding-left:22px}ol.odj li{padding:3px 0}
+.etapes{display:grid;gap:10px}
+.etape{display:flex;gap:12px;align-items:flex-start;background:#F1F4F4;border-radius:12px;padding:12px}
+.etape i{flex:none;width:34px;height:34px;border-radius:50%;background:#1C1C68;color:#fff;font-style:normal;font-weight:800;display:flex;align-items:center;justify-content:center;font-family:Montserrat,sans-serif}
+.menu{border-left:4px solid #7FD6A5;padding:4px 0 4px 14px;margin:12px 0}
+.menu p{margin:4px 0}.menu b{color:#1C1C68;font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+.ligne{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.encadre{background:#F1F4F4;border-left:5px solid #1C1C68;border-radius:10px;padding:12px 14px}
+.pied{text-align:center;font-size:12px;color:#5A5A7A;padding:10px}

@@ -1,0 +1,93 @@
+// Page de l'adhérent : ouverte par le QR code personnel de sa convocation.
+(function () {
+  const {rpc, esc, DEMO} = window.VOTE;
+  const $page = document.getElementById('page');
+  if (DEMO) document.getElementById('demo').hidden = false;
+
+  // Le jeton est dans l'adresse (#t=…) au premier scan, puis gardé sur le téléphone.
+  let jeton = null;
+  const m = /[#&]t=([0-9a-z]+)/i.exec(location.hash);
+  if (m) { jeton = m[1]; try { localStorage.setItem('ag_jeton', jeton); } catch (e) {} history.replaceState(null, '', location.pathname); }
+  else { try { jeton = localStorage.getItem('ag_jeton'); } catch (e) {} }
+
+  const fmtDate = d => d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris'});
+  const fmtHeure = d => d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris'}).replace(':', ' h ');
+  const jourParis = d => d.toLocaleDateString('fr-CA', {timeZone: 'Europe/Paris'});
+
+  function ics(c, d) {
+    const z = x => x.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    const fin = new Date(d.getTime() + 4 * 3600e3);
+    const txt = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ASSDCA//Vote AG//FR', 'BEGIN:VEVENT', 'UID:ag-' + z(d) + '@assdca.fr',
+      'DTSTAMP:' + z(new Date()), 'DTSTART:' + z(d), 'DTEND:' + z(fin), 'SUMMARY:' + c.titre + ' – ASSDCA',
+      'LOCATION:' + c.lieu + ', ' + c.adresse.replace(/[,;]/g, ' '), 'DESCRIPTION:Accueil à partir de ' + c.accueil + '. Pensez à votre smartphone chargé.',
+      'BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', 'DESCRIPTION:Assemblée générale ASSDCA demain', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(txt);
+  }
+
+  function rendre(c, membre) {
+    const d = new Date(c.date_ag), auj = jourParis(new Date()) === jourParis(d), passe = Date.now() > d.getTime() + 6 * 3600e3;
+    const nom = membre ? esc(membre.prenom || membre.nom) : '';
+    let haut;
+    if (passe) haut = `<section class="rebours"><p class="kick">${esc(c.titre)}</p><h1>L’assemblée a eu lieu</h1><p class="quand">le ${esc(fmtDate(d))}. Merci de votre participation.</p></section>`;
+    else if (auj) haut = `<section class="rebours"><p class="kick">${esc(c.titre)}</p><h1>C’est aujourd’hui${nom ? ', ' + nom : ''} !</h1>
+      <p class="quand">Accueil à partir de ${esc(c.accueil)}, début à ${esc(fmtHeure(d))}.<br><b>À votre arrivée, scannez le QR code affiché à l’entrée.</b></p></section>`;
+    else haut = `<section class="rebours"><p class="kick">${esc(c.titre)}</p><h1>${nom ? 'Bonjour ' + nom + ',<br>' : ''}rendez-vous dans</h1>
+      <div class="chrono"><div><b id="cj">–</b><span>jours</span></div><div><b id="ch">–</b><span>heures</span></div><div><b id="cm">–</b><span>minutes</span></div><div><b id="cs">–</b><span>secondes</span></div></div>
+      <p class="quand">${esc(fmtDate(d))} à ${esc(fmtHeure(d))}<br>${esc(c.lieu)}</p></section>`;
+
+    const menu = (c.diner_menu || []), lab = ['Entrée', 'Plat', 'Dessert'];
+    $page.innerHTML = haut + `
+      ${membre ? '' : `<div class="carte encadre petit">Cette page est la page générale de l’assemblée. Pour retrouver votre page personnelle, scannez le QR code de votre convocation.</div>`}
+      <section class="carte"><h2>Le rendez-vous</h2>
+        <p><b>${esc(fmtDate(d))}</b> à <b>${esc(fmtHeure(d))}</b> · accueil à partir de ${esc(c.accueil)}</p>
+        <p>${esc(c.lieu)}<br><span class="muted">${esc(c.adresse)}</span></p>
+        <div class="ligne" style="margin-top:12px">
+          <a class="btn clair petit" href="${ics(c, d)}" download="AG_ASSDCA.ics">📅 Ajouter à mon agenda</a>
+          <a class="btn clair petit" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.lieu + ' ' + c.adresse)}" target="_blank" rel="noopener">📍 Itinéraire</a>
+        </div></section>
+      <section class="carte"><h2>Ordre du jour</h2><ol class="odj">${(c.odj || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+        ${c.candidatures ? `<p class="petit muted" style="margin-top:10px">Candidatures au conseil d’administration : par courrier au Président, au plus tard le ${esc(c.candidatures)}.</p>` : ''}</section>
+      <section class="carte"><h2>Le jour J : un vote sur votre téléphone</h2>
+        <div class="etapes">
+          <div class="etape"><i>1</i><p><b>Avant de venir :</b> chargez votre téléphone et gardez votre convocation.</p></div>
+          <div class="etape"><i>2</i><p><b>À votre arrivée :</b> scannez le QR code affiché à l’entrée ; l’accueil confirme votre présence.</p></div>
+          <div class="etape"><i>3</i><p><b>Émargement :</b> vous signez sur votre téléphone.</p></div>
+          <div class="etape"><i>4</i><p><b>Pendant l’assemblée :</b> chaque vote s’ouvre sur votre écran. Vous choisissez, vous confirmez, c’est enregistré.</p></div>
+        </div>
+        <p class="petit muted" style="margin-top:10px">Pas de smartphone ? Un bulletin papier vous sera remis à l’accueil.</p></section>
+      ${c.diner_lien ? `<section class="carte"><h2>Dîner de l’assemblée générale</h2>
+        <p>À l’issue de l’assemblée, un dîner réunira les adhérents qui le souhaitent. <b>Participation : ${esc(c.diner_prix)} par personne</b>, à régler en ligne au plus tard le <b>${esc(c.diner_limite)}</b>.</p>
+        ${menu.length ? `<div class="menu">${menu.map((x, i) => `<p><b>${lab[i] || ''}</b><br>${esc(x)}</p>`).join('')}</div>` : ''}
+        <a class="btn vert large" href="${esc(c.diner_lien)}" target="_blank" rel="noopener">Payer mon repas</a></section>` : ''}
+      <section class="carte"><h2>Vous ne pourrez pas venir ?</h2>
+        <p>Vous pouvez donner pouvoir à un autre membre (2 pouvoirs maximum par membre, article 11 des statuts). Remplissez le formulaire de pouvoir : votre mandataire le présentera à l’accueil.</p>
+        <div class="ligne" style="margin-top:12px"><a class="btn clair" href="convocation.pdf" target="_blank" rel="noopener">📄 Convocation et formulaire de pouvoir</a></div></section>
+      <p class="pied">Données personnelles : utilisées uniquement pour l’émargement, le vote et le procès-verbal de l’assemblée, puis effacées après archivage.<br>ASSDCA · 8 rue Léon Rogé, 76200 Dieppe</p>`;
+
+    if (!auj && !passe) {
+      const maj = () => {
+        const s = Math.max(0, Math.floor((d.getTime() - Date.now()) / 1000));
+        const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+        set('cj', Math.floor(s / 86400)); set('ch', String(Math.floor(s / 3600) % 24).padStart(2, '0'));
+        set('cm', String(Math.floor(s / 60) % 60).padStart(2, '0')); set('cs', String(s % 60).padStart(2, '0'));
+        if (s === 0) setTimeout(demarrer, 1500);
+      };
+      maj(); clearInterval(window.__rebours); window.__rebours = setInterval(maj, 1000);
+    }
+  }
+
+  async function demarrer() {
+    try {
+      let membre = null, c;
+      if (jeton) {
+        membre = await rpc('page_membre', {j: jeton});
+        if (!membre) { try { localStorage.removeItem('ag_jeton'); } catch (e) {} }
+      }
+      c = membre ? membre.config : await rpc('config_publique');
+      rendre(c, membre);
+    } catch (e) {
+      $page.innerHTML = `<div class="carte"><h2>Page momentanément indisponible</h2><p class="muted">${esc(e.message)}</p><p style="margin-top:10px"><button class="btn" onclick="location.reload()">Réessayer</button></p></div>`;
+    }
+  }
+  demarrer();
+})();

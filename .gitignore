@@ -1,0 +1,6 @@
+# Aucune donnée d'adhérent dans le dépôt public
+*.csv
+*.xlsx
+*.xls
+donnees/
+.DS_Store

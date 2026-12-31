@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Administration – Vote AG ASSDCA</title>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="app.css">
+<style>
+.page{max-width:1100px}
+nav.onglets{display:flex;gap:6px;flex-wrap:wrap;background:#fff;border-radius:14px;padding:6px}
+nav.onglets button{border:0;background:none;padding:9px 14px;border-radius:10px;font-weight:600;color:#1C1C68}
+nav.onglets button.actif{background:#1C1C68;color:#fff}
+.chiffres{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.chiffres div{background:#F1F4F4;border-radius:12px;padding:12px}
+.chiffres b{display:block;font-family:Montserrat,sans-serif;font-size:28px;font-weight:800;color:#1C1C68}
+table.liste{width:100%;border-collapse:collapse;font-size:14px}
+table.liste th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#5A5A7A;padding:8px;border-bottom:2px solid #E4E7EC}
+table.liste td{padding:8px;border-bottom:1px solid #EEF0F3;vertical-align:middle}
+table.liste tr.inactif td{opacity:.45}
+.pastille{display:inline-block;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:700;background:#E4E7EC;color:#344054}
+.pastille.ok{background:#D1FADF;color:#05603A}.pastille.att{background:#FEF0C7;color:#93370D}
+label.champ{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:#344054}
+label.champ input,label.champ textarea,label.champ select{border:1px solid #D0D5DD;border-radius:10px;padding:9px 11px;font-weight:400;background:#fff}
+.grille2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.barre{height:12px;background:#E4E7EC;border-radius:6px;overflow:hidden}.barre div{height:100%;background:#7FD6A5;width:0;transition:width .3s}
+.modal{position:fixed;inset:0;background:rgba(16,24,40,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal .carte{max-width:520px;width:100%;max-height:90vh;overflow:auto}
+.apercu{width:100%;height:520px;border:1px solid #E4E7EC;border-radius:12px;background:#F1F4F4}
+.alerte{border-radius:10px;padding:10px 12px;font-size:14px}.alerte.ok{background:#D1FADF;color:#05603A}.alerte.ko{background:#FEE4E2;color:#912018}
+.journal p{font-size:13px;padding:6px 0;border-bottom:1px solid #EEF0F3}.journal time{color:#5A5A7A;margin-right:8px}
+</style>
+</head>
+<body>
+<div id="demo" class="demo" hidden>Mode démonstration : données fictives, aucun e-mail réellement envoyé</div>
+<header class="bandeau"><img src="logo.png" alt=""><div><b>ASSDCA</b><small>Vote de l’assemblée générale · administration · version <span id="ver"></span></small></div>
+  <div style="margin-left:auto"><button id="sortir" class="btn clair petit" hidden>Se déconnecter</button></div></header>
+<main class="page" id="page"><div class="carte muted">Chargement…</div></main>
+<div id="modal"></div>
+<script src="config.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="vendor/msal-browser.min.js"></script>
+<script src="vendor/xlsx.mini.min.js"></script>
+<script src="js/demo.js"></script>
+<script src="js/api.js"></script>
+<script src="js/courriel.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

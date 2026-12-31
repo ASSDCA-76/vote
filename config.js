@@ -1,0 +1,16 @@
+// Configuration du vote électronique de l'AG ASSDCA (version 31, en ligne).
+// Tant que supabaseUrl est vide, l'application fonctionne en MODE DÉMONSTRATION
+// (données fictives, dans le navigateur) : rien n'est enregistré ni envoyé.
+window.VOTE_CONFIG = {
+  version: "31",
+  // Supabase > Project Settings > Data API : « Project URL »
+  supabaseUrl: "",
+  // Supabase > Project Settings > API Keys : clé « publishable » (ou « anon »). Elle est publique par nature.
+  supabaseKey: "",
+  // Annuaire Microsoft 365 de l'ASSDCA (Entra ID > Vue d'ensemble)
+  tenantId: "f5b9fb83-9922-4855-92a2-fda22aeeb876",
+  // Inscription d'application « Vote AG ASSDCA » (Entra ID > Inscriptions d'applications), pour l'envoi des e-mails
+  clientId: "",
+  // Adresse publique de l'application (sert à fabriquer les QR codes)
+  base: "https://assdca-76.github.io/vote/"
+};
