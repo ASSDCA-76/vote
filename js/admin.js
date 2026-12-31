@@ -45,7 +45,7 @@
   document.getElementById('sortir').onclick = async () => { await rpc('admin_deconnexion', {tok}).catch(() => {}); localStorage.removeItem('ag_admin'); tok = null; ecranConnexion(); };
 
   // ---------------------------------------------------------------- squelette
-  const ONGLETS = [['bord', 'Tableau de bord'], ['membres', 'Adhérents'], ['convoc', 'Convocations'], ['rappels', 'Rappels'], ['reglages', 'Réglages'], ['journal', 'Journal']];
+  const ONGLETS = [['bord', 'Tableau de bord'], ['membres', 'Adhérents'], ['convoc', 'Convocations'], ['rappels', 'Rappels'], ['reglages', 'Réglages'], ['archive', 'Après l’AG'], ['journal', 'Journal']];
   async function recharger() { [config, membres] = await Promise.all([appel('admin_config'), appel('admin_membres')]); }
   async function demarrer() {
     document.getElementById('sortir').hidden = false;
@@ -56,7 +56,7 @@
   function afficher() {
     $page.innerHTML = `<nav class="onglets">${ONGLETS.map(([k, l]) => `<button data-o="${k}" class="${k === onglet ? 'actif' : ''}">${l}</button>`).join('')}</nav><div id="contenu"></div>`;
     $page.querySelectorAll('nav button').forEach(b => b.onclick = () => { if (occupe) return message('Envoi en cours : attendez la fin avant de changer d’onglet.', true); onglet = b.dataset.o; afficher(); });
-    ({bord, membres: vueMembres, convoc: vueConvoc, rappels: vueRappels, reglages: vueReglages, journal: vueJournal})[onglet]();
+    ({bord, membres: vueMembres, convoc: vueConvoc, rappels: vueRappels, reglages: vueReglages, archive: vueArchive, journal: vueJournal})[onglet]();
   }
   const $c = () => document.getElementById('contenu');
   const actifs = () => membres.filter(m => m.actif);
@@ -74,14 +74,15 @@
       [avec.length > 0 && avec.every(m => m.convoc_le), 'Envoyer les convocations par e-mail'],
       [a.filter(m => !m.email).every(m => m.convoc_le), 'Imprimer et poster les convocations des adhérents sans e-mail'],
       [(config.rappels || []).some(r => r.programme_le), 'Programmer les rappels (onglet Rappels)']];
-    $c().innerHTML = `<section class="carte"><h2>${esc(config.titre)}</h2><p class="muted">${esc(d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}))} · ${esc(config.lieu)} · ${j > 0 ? 'J-' + j : j === 0 ? 'aujourd’hui' : 'passée'}</p></section>
+    const apres = config.etat === 'cloture' && !config.purge, jApres = Math.floor((Date.now() - d) / 864e5);
+    $c().innerHTML = `${apres ? `<section class="carte"><div class="alerte ${jApres > 30 ? 'ko' : ''}"><b>Après l’assemblée${jApres > 0 ? ' (il y a ' + jApres + ' jour' + (jApres > 1 ? 's' : '') + ')' : ''} :</b> ${config.archive_le ? 'archives déposées le ' + esc(fmt(config.archive_le)) + '. Il reste à effacer les données personnelles.' : 'archivez le procès-verbal et la feuille d’émargement, puis effacez les données personnelles.'} <a href="#" data-va="archive">Onglet « Après l’AG »</a></div></section>` : ''}<section class="carte"><h2>${esc(config.titre)}</h2><p class="muted">${esc(d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}))} · ${esc(config.lieu)} · ${j > 0 ? 'J-' + j : j === 0 ? 'aujourd’hui' : 'passée'}</p></section>
       <section class="carte"><div class="chiffres">
         <div><b>${a.length}</b>adhérents</div><div><b>${avec.length}</b>avec e-mail</div><div><b>${a.length - avec.length}</b>sans e-mail (courrier)</div>
         <div><b>${conv.length}</b>convoqués</div><div><b>${vus.length}</b>ont ouvert leur page</div></div></section>
       <section class="carte"><h2>Étapes</h2>${etapes.map(([ok, t]) => `<p style="padding:5px 0">${ok ? '✅' : '⬜'} ${esc(t)}</p>`).join('')}</section>
       <section class="carte"><h2>Le jour de l’assemblée</h2><p class="petit muted">Mêmes identifiants que cette administration.</p>
         <div class="ligne" style="margin-top:8px"><a class="btn" href="accueil.html">Accueil (émargement, pouvoirs)</a><a class="btn" href="seance.html">Régie (votes, questions, écran)</a><a class="btn" href="pupitre.html">Pupitre du président</a><a class="btn clair" href="pv.html">Procès-verbal</a></div></section>
-      <section class="carte"><h2>Liens utiles</h2><p class="petit">Page générale de l’assemblée (compte à rebours) : <a href="${esc(C.base)}" target="_blank" rel="noopener">${esc(C.base)}</a></p></section>`;
+      <section class="carte"><h2>Liens utiles</h2><p class="petit">Page générale de l’assemblée (compte à rebours) : <a href="${esc(C.base)}" target="_blank" rel="noopener">${esc(C.base)}</a></p></section>`;    document.querySelectorAll('[data-va]').forEach(a => a.onclick = e => { e.preventDefault(); onglet = a.dataset.va; afficher(); });
   }
 
   // ---------------------------------------------------------------- adhérents
@@ -429,6 +430,55 @@
   }
 
   // ---------------------------------------------------------------- journal
+  // ---------------------------------------------------------------- après l'AG : archivage puis effacement
+  function vueArchive() {
+    const c = config, ok = c.etat === 'cloture';
+    $c().innerHTML = `<section class="carte"><h2>1. Archiver</h2><p class="petit muted">Le procès-verbal et la feuille d’émargement (avec les signatures), les résultats, l’empreinte de contrôle et le journal sont préparés puis déposés dans un dossier SharePoint. Imprimez aussi le procès-verbal pour le faire signer.</p>
+        ${ok ? '' : '<p class="alerte ko" style="margin-top:8px">La séance n’est pas encore close (régie, onglet Séance). L’archivage est possible, mais l’empreinte des résultats n’est figée qu’à la clôture.</p>'}
+        <label class="champ" style="margin-top:10px">Lien du dossier SharePoint d’archive<input id="ar_lien" placeholder="https://…sharepoint.com/…" value="${esc(c.archive_lien || '')}"></label>
+        <p class="petit muted">Dans SharePoint, ouvrez le dossier, puis « Copier le lien ». Le lien sert seulement à trouver le dossier : les droits restent ceux de SharePoint.</p>
+        <div style="margin-top:12px">${blocMicrosoft()}</div>
+        <div class="ligne" style="margin-top:12px"><button class="btn" id="ar_go">Archiver dans SharePoint</button><button class="btn clair" id="ar_dl">Télécharger les fichiers</button></div>
+        <div id="prog" style="margin-top:10px"></div>${c.archive_le ? `<p class="alerte ok" style="margin-top:8px">Archives déposées le ${esc(fmt(c.archive_le))} (${esc(String(c.archive_nb || ''))} fichiers).</p>` : ''}</section>
+      <section class="carte"><h2>2. Effacer les données personnelles</h2><p class="petit">Une fois les archives vérifiées dans SharePoint : régie, onglet Séance, « Effacer les données personnelles ». Les signatures, e-mails, liens personnels, pouvoirs en ligne, votes nominatifs et photos des candidats sont supprimés. Les résultats restent pour le procès-verbal.</p>
+        <p style="margin-top:8px">${c.purge ? `<span class="alerte ok">Données effacées le ${esc(fmt(c.purge))}.</span>` : '<a class="btn clair" href="seance.html">Ouvrir la régie</a>'}</p></section>`;
+    brancherMicrosoft(vueArchive);
+    const lien = () => document.getElementById('ar_lien').value.trim();
+    document.getElementById('ar_dl').onclick = async () => { try { const f = await fichiersArchive(); f.forEach((x, i) => setTimeout(() => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([x.contenu], {type: x.type})); a.download = x.nom; a.click(); }, i * 400)); } catch (e) { message(e.message, true); } };
+    document.getElementById('ar_go').onclick = async () => {
+      if (!/^https:\/\/[^\s"<>]+$/.test(lien())) return message('Collez le lien du dossier SharePoint (il commence par https://).', true);
+      if (!M.SIMULATION && !M.compte()) return message('Connectez-vous d’abord à Microsoft 365.', true);
+      const prog = document.getElementById('prog');
+      try { prog.innerHTML = '<p class="petit">Préparation des fichiers…</p>'; const f = await fichiersArchive();
+        prog.innerHTML = `<p class="petit">Dépôt de ${f.length} fichiers…</p>`; const faits = await M.deposer(lien(), f);
+        config = await appel('admin_config', {nouvelle: {archive_lien: lien(), archive_le: new Date().toISOString(), archive_nb: faits.length}});
+        vueArchive(); message((M.SIMULATION ? 'Simulation : ' : '') + faits.length + ' fichiers déposés : ' + faits.join(', ') + '.');
+      } catch (e) { prog.innerHTML = ''; message(e.message, true); }
+    };
+  }
+  // Prépare les fichiers d'archive : le procès-verbal est rendu par sa propre page, dans un cadre invisible
+  async function fichiersArchive() {
+    const an = new Date(config.date_ag).getFullYear(), cadre = document.createElement('iframe');
+    cadre.style.cssText = 'position:fixed;left:-10000px;top:0;width:1100px;height:1400px;border:0'; cadre.src = 'pv.html'; document.body.appendChild(cadre);
+    try {
+      const doc = await new Promise((ok, ko) => { let n = 0; const t = setInterval(() => { const d = cadre.contentDocument; if (d && d.getElementById('pvdoc') && cadre.contentWindow.PV_CANON && cadre.contentWindow.PV_CANON().empreinte !== undefined) { clearInterval(t); ok(d); } else if (++n > 80) { clearInterval(t); ko(new Error('Le procès-verbal n’a pas pu être préparé.')); } }, 250); });
+      const css = [...doc.querySelectorAll('style')].map(x => x.textContent).join('\n') + '\n' + (await (await fetch('app.css')).text());
+      const lg = await logo64(), page = (t, el) => `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(t)}</title><style>${css}\nbody{background:#fff}.doc{box-shadow:none}</style></head><body>${el.outerHTML.replace(/src="logo.png"/g, 'src="' + lg + '"')}</body></html>`;
+      const canon = cadre.contentWindow.PV_CANON(), res = await appel('admin_pv'), journal = await appel('admin_journal');
+      const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      const lignes = [['Vote', 'Type', 'Option', 'Voix', 'Bulletins', 'Blancs', 'Voix attendues'].map(q).join(';')];
+      res.resolutions.forEach(r => ((r.resultats || {}).options || []).forEach(o => lignes.push([r.ordre + '. ' + r.titre, r.type, o.libelle, o.voix, (r.resultats || {}).bulletins, (r.resultats || {}).blancs, r.voix_attendues].map(q).join(';'))));
+      return [
+        {nom: `PV_AG_${an}.html`, type: 'text/html', contenu: page('Procès-verbal ' + an, doc.getElementById('pvdoc'))},
+        {nom: `Emargement_AG_${an}.html`, type: 'text/html', contenu: page('Feuille d’émargement ' + an, doc.getElementById('emarg'))},
+        {nom: `Resultats_AG_${an}.csv`, type: 'text/csv', contenu: '\ufeff' + lignes.join('\r\n')},
+        {nom: `Controle_empreinte_AG_${an}.txt`, type: 'text/plain', contenu: `Empreinte SHA-256 des résultats de l’assemblée générale ${an}\n${canon.empreinte || '(aucun vote clos)'}\n\nTexte contrôlé (une ligne par vote) :\n${canon.texte}\n\nPour vérifier : enregistrez le texte contrôlé seul, sans retour à la ligne final, dans un fichier, puis calculez son SHA-256 (par exemple « certutil -hashfile fichier.txt SHA256 » sous Windows). Le résultat doit être identique à l’empreinte.\n`},
+        {nom: `Journal_AG_${an}.csv`, type: 'text/csv', contenu: '\ufeff' + ['"Date";"Événement"', ...journal.slice().reverse().map(x => q(new Date(x.le).toLocaleString('fr-FR', {timeZone: 'Europe/Paris'})) + ';' + q(x.texte))].join('\r\n')}];
+    } finally { cadre.remove(); }
+  }
+  let logoData = null;
+  async function logo64() { if (logoData) return logoData; const b = await (await fetch('logo.png')).blob(); logoData = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); return logoData; }
+
   async function vueJournal() {
     $c().innerHTML = '<section class="carte"><h2>Journal</h2><div class="journal" id="j">…</div></section>';
     const j = await appel('admin_journal');

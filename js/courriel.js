@@ -94,6 +94,26 @@
     return n;
   }
 
+  // Archivage : dépôt de fichiers dans un dossier SharePoint désigné par son lien de partage
+  async function deposer(lien, fichiers) {
+    if (SIMULATION) { await new Promise(r => setTimeout(r, 300)); return fichiers.map(f => f.nom); }
+    const scopes = ['Files.ReadWrite.All'], h = async () => ({Authorization: 'Bearer ' + await jetonGraph(null, scopes)});
+    const code = 'u!' + btoa(unescape(encodeURIComponent(lien))).replace(/=+$/, '').replace(/\//g, '_').replace(/\+/g, '-');
+    const r = await fetch('https://graph.microsoft.com/v1.0/shares/' + code + '/driveItem?$select=id,name,folder,parentReference', {headers: await h()});
+    if (!r.ok) throw new Error(r.status === 403 || r.status === 401 ? 'Accès refusé à ce dossier SharePoint : vérifiez que votre compte peut y écrire.' : 'Dossier SharePoint introuvable : collez le lien du dossier (SharePoint > Copier le lien).');
+    const dos = await r.json(); if (!dos.folder) throw new Error('Ce lien mène à un fichier, pas à un dossier.');
+    const base = 'https://graph.microsoft.com/v1.0/drives/' + dos.parentReference.driveId + '/items/' + dos.id, faits = [];
+    for (const f of fichiers) {
+      const blob = new Blob([f.contenu], {type: f.type}), url = base + ':/' + encodeURIComponent(f.nom) + ':';
+      if (blob.size < 4e6) { const x = await fetch(url + '/content?@microsoft.graph.conflictBehavior=rename', {method: 'PUT', headers: Object.assign(await h(), {'Content-Type': f.type}), body: blob}); if (!x.ok) throw new Error('Dépôt de ' + f.nom + ' refusé (' + x.status + ').'); }
+      else { const sres = await fetch(url + '/createUploadSession', {method: 'POST', headers: Object.assign(await h(), {'Content-Type': 'application/json'}), body: JSON.stringify({item: {'@microsoft.graph.conflictBehavior': 'rename'}})});
+        const u = (await sres.json()).uploadUrl, L = 327680 * 16;
+        for (let i = 0; i < blob.size; i += L) { const fin = Math.min(i + L, blob.size), x = await fetch(u, {method: 'PUT', headers: {'Content-Range': `bytes ${i}-${fin - 1}/${blob.size}`}, body: blob.slice(i, fin)}); if (!x.ok) throw new Error('Dépôt de ' + f.nom + ' interrompu.'); } }
+      faits.push(f.nom);
+    }
+    return faits;
+  }
+
   // ---------------------------------------------------------------- modèles d'e-mails
   const fmtDate = d => d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris'});
   const fmtHeure = d => d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris'}).replace(':', ' h ');
@@ -153,5 +173,5 @@ ${blocQr(lien, 'Votre QR code personnel', 'Toutes les informations de l’assemb
     return p;
   }
 
-  window.COURRIEL = {SIMULATION, init, connexion, deconnexion, compte: () => compte, envoyer, convocation, rappel, piecesCommunes, annulerRappel};
+  window.COURRIEL = {SIMULATION, init, connexion, deconnexion, compte: () => compte, envoyer, convocation, rappel, piecesCommunes, annulerRappel, deposer};
 })();

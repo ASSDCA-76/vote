@@ -379,6 +379,46 @@
     pause = false; await charger();
   }
 
+  // ---------------------------------------------------------------- kit papier de secours
+  function kitPapier(k) {
+    const c = D.config, w = window.open('', '_blank'); if (!w) return S.toast('Autorisez les fenêtres pour imprimer le kit.', true);
+    const d = new Date(c.date_ag), date = d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris'});
+    const tete = t => `<header><img src="logo.png" alt=""><div><b>ASSDCA</b> · ${esc(c.titre)}<br><small>${esc(date)} · ${esc(c.lieu)}</small></div><span>${t}</span></header>`;
+    const reels = D.resolutions.filter(r => !r.essai).sort((a, b) => a.ordre - b.ordre);
+    const bulletin = r => { const opts = r.type === 'election' ? ((r.resultats || {}).options || []).map(o => o.libelle) : ['Pour', 'Contre', 'Abstention'];
+      return `<div class="bu"><p class="k">${r.type === 'election' ? 'Élection' : 'Résolution n° ' + r.ordre}${r.secret || r.type === 'election' ? ' · bulletin secret' : ''}</p><h3>${esc(r.titre)}</h3>
+        <p class="ins">${r.type === 'election' ? `Cochez ${r.nb_choix} nom${r.nb_choix > 1 ? 's' : ''} au plus. Rien coché : vote blanc.` : 'Cochez une seule case.'}</p>
+        <ul>${opts.map(o => `<li><span class="cb"></span>${esc(o)}</li>`).join('')}</ul></div>`; };
+    let corps = '', titre = '';
+    if (k === 'bulletins') { titre = 'Bulletins de vote'; corps = reels.map(r => `<section class="page">${tete('Bulletins à découper')}<div class="grille4">${[0, 1, 2, 3].map(() => bulletin(r)).join('')}</div></section>`).join('') || '<p>Aucune résolution saisie.</p>'; }
+    if (k === 'emargement') { titre = 'Feuille d’émargement'; const l = D.membres.slice().sort((a, b) => (a.nom + a.prenom).localeCompare(b.nom + b.prenom, 'fr'));
+      const pages = []; for (let i = 0; i < l.length; i += 22) pages.push(l.slice(i, i + 22));
+      corps = (pages.length ? pages : [[]]).map((pg, n) => `<section class="page">${tete('Feuille d’émargement' + (pages.length > 1 ? ` · ${n + 1} / ${pages.length}` : ''))}
+        <table><tr><th>Membre</th><th>Présent</th><th>Représenté par</th><th>Signature</th></tr>${pg.map(m => `<tr><td>${esc(m.nom)} ${esc(m.prenom)}${m.correspondance ? ' <small>(vote par correspondance)</small>' : ''}</td><td class="cbc"><span class="cb"></span></td><td></td><td></td></tr>`).join('')}</table>
+        ${n === pages.length - 1 ? '<p class="cert">Certifiée sincère et véritable par le président de séance (statuts, article 10). Signature :</p>' : ''}</section>`).join(''); }
+    if (k === 'consignes') { titre = 'Consignes de secours'; corps = `<section class="page">${tete('Consignes de secours')}<h2>Si l’application ou internet tombent pendant l’assemblée</h2>
+      <ol class="cons"><li><b>Annoncer</b> à la salle que la séance continue sur papier. Noter l’heure de la panne.</li>
+      <li><b>Accueil</b> : émarger sur la feuille papier. Les présents déjà émargés dans l’application signent aussi la feuille papier, pour qu’elle soit complète. Les pouvoirs papier sont gardés avec la feuille.</li>
+      <li><b>Quorum</b> : compter les présents et les représentés sur la feuille papier. Le président de séance le constate à voix haute.</li>
+      <li><b>Chaque vote</b> : le président lit la résolution ; la régie distribue un bulletin par voix (un de plus par pouvoir porté) ; les votants le déposent dans l’urne.</li>
+      <li><b>Dépouillement</b> : deux scrutateurs volontaires comptent les bulletins à voix haute, devant la salle. Le secrétaire note les résultats.</li>
+      <li><b>Élection du conseil</b> : bulletin secret obligatoire. Un bulletin avec plus de noms que de sièges est nul ; sans nom coché, il est blanc.</li>
+      <li><b>Quand l’application revient</b> : reprendre les votes suivants dans l’application. Les résultats papier sont reportés au procès-verbal, avec l’heure de la panne et de la reprise.</li>
+      <li><b>Garder</b> les bulletins, la feuille d’émargement et les pouvoirs jusqu’à l’approbation du procès-verbal.</li></ol>
+      <p class="petit">Matériel : ce kit imprimé, une urne, des stylos, une liste des résolutions, la feuille d’émargement vierge.</p></section>`; }
+    w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(titre)} – kit de secours</title><base href="${location.href.replace(/[^/]*$/, '')}"><link rel="stylesheet" href="fonts.css">
+      <style>@page{size:A4;margin:10mm}body{font-family:'Open Sans',Arial;color:#101828;margin:0}.page{page-break-after:always;padding:2mm}
+      header{display:flex;align-items:center;gap:10px;border-bottom:3px solid #1C1C68;padding-bottom:6px;margin-bottom:10px;font-size:11pt}header img{width:15mm}header span{margin-left:auto;font:700 11pt Montserrat,Arial;color:#1C1C68}
+      h2{font:800 16pt Montserrat,Arial;color:#1C1C68}.grille4{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;height:250mm}
+      .bu{border:1px dashed #98A2B3;padding:8mm;display:flex;flex-direction:column}.k{font:700 9pt Montserrat,Arial;letter-spacing:.08em;text-transform:uppercase;color:#D9822B;margin:0}
+      .bu h3{font:800 14pt Montserrat,Arial;color:#1C1C68;margin:3mm 0}.ins{font-size:9.5pt;color:#344054;margin:0 0 4mm}.bu ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:4mm;font-size:12pt}
+      .cb{display:inline-block;width:5mm;height:5mm;border:1.5px solid #1C1C68;border-radius:1mm;margin-right:3mm;vertical-align:-1mm}
+      table{width:100%;border-collapse:collapse;font-size:10.5pt}th,td{border:1px solid #98A2B3;padding:2.4mm 2mm;text-align:left}th{background:#F1F4F4}td:nth-child(4){width:45mm}td:nth-child(3){width:45mm}.cbc{width:16mm;text-align:center}
+      .cert{margin-top:8mm;font-size:10.5pt}.cons{font-size:11.5pt;line-height:1.55}.cons li{margin-bottom:3mm}.petit{font-size:10pt;color:#344054}
+      </style></head><body>${corps}</body></html>`);
+    w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 700);
+  }
+
   // ---------------------------------------------------------------- séance
   function seance(c) {
     const e = D.config.etat;
@@ -387,7 +427,10 @@
         ['seance', 'Séance en cours', 'Votes et questions sur les téléphones.'], ['cloture', 'Séance close', 'Fin de l’assemblée : les téléphones affichent un remerciement.']]
         .map(([k, l, t]) => `<div class="etape" style="${e === k ? 'outline:3px solid #7FD6A5' : ''}"><i>${e === k ? '✔' : '·'}</i><div style="flex:1"><b>${l}</b><br><span class="petit muted">${t}</span></div>${e === k ? '' : `<button class="btn petit" data-etat="${k}">Passer à cet état</button>`}</div>`).join('')}</div></section>
       <section class="carte"><h2>Documents</h2><div class="ligne" style="margin-top:6px"><a class="btn" href="pv.html" target="_blank">Procès-verbal</a><a class="btn clair" href="pv.html#emargement" target="_blank">Feuille d’émargement</a></div></section>
-      <section class="carte"><h2>Répétition</h2><p class="petit">Remet la séance à zéro (présences, signatures, pouvoirs, votes, questions) sans toucher aux adhérents ni aux résolutions. À faire après la répétition, avant le jour J.</p>
+      <section class="carte"><h2>Kit papier de secours</h2><p class="petit">Si internet ou l’application tombent pendant l’assemblée, la séance continue sur papier. Imprimez ce kit à l’avance et gardez-le à la régie.</p>
+        <div class="ligne" style="margin-top:8px"><button class="btn clair" data-kit="bulletins">🗳️ Bulletins de vote</button><button class="btn clair" data-kit="emargement">✍️ Émargement vierge</button><button class="btn clair" data-kit="consignes">📋 Consignes de secours</button></div>
+        <p class="petit muted" style="margin-top:6px">Bulletins : une page par résolution, quatre bulletins à découper. Imprimez autant de pages que de groupes de quatre votants.</p></section>
+      <section class="carte"><h2>Répétition</h2><p class="petit">Remet la séance à zéro (présences, signatures, pouvoirs posés à l’accueil, votes, questions) sans toucher aux adhérents ni aux résolutions. Les pouvoirs donnés en ligne par les adhérents sont gardés. À faire après la répétition, avant le jour J.</p>
         <p style="margin-top:8px"><button class="btn clair" id="zero">Remettre la séance à zéro</button></p></section>
       <section class="carte"><h2>Après l’assemblée</h2><p class="petit">Une fois le procès-verbal et la feuille d’émargement imprimés en PDF et archivés : effacement des signatures, e-mails, liens personnels et votes nominatifs. Irréversible.</p>
         <p style="margin-top:8px"><button class="btn rouge" id="purge">Effacer les données personnelles</button></p>${D.config.purge ? `<p class="alerte ok" style="margin-top:8px">Données effacées le ${new Date(D.config.purge).toLocaleString('fr-FR')}.</p>` : ''}</section>`;
@@ -395,6 +438,7 @@
       const k = b.dataset.etat; if (k === 'cloture' && !confirm('Clore la séance ?')) return;
       act('admin_etat_seance', {etat: k}, 'État : ' + ETATS[k]);
     });
+    c.querySelectorAll('[data-kit]').forEach(b => b.onclick = () => kitPapier(b.dataset.kit));
     document.getElementById('zero').onclick = () => { const t = prompt('Tapez REMETTRE A ZERO pour confirmer :'); if (t) act('admin_reinitialiser_seance', {confirmation: t.trim().toUpperCase()}, 'Séance remise à zéro'); };
     document.getElementById('purge').onclick = () => { const t = prompt('Avez-vous archivé le procès-verbal et la feuille d’émargement ? Tapez PURGER pour confirmer :'); if (t) act('admin_purger', {confirmation: t.trim().toUpperCase()}, 'Données personnelles effacées'); };
   }

@@ -10,6 +10,14 @@ et, le jour de l'assemblée, émargement et votes depuis le téléphone.
   écran de la salle (`ecran.html`, lien donné par la régie), procès-verbal (`pv.html`)
 - **Affiche d'entrée** : imprimée depuis l'accueil ; son QR code ouvre `?entree`
 
+## Nouveautés de la version 35
+
+- **Pouvoirs en ligne** : avant l'AG, un adhérent peut donner son pouvoir depuis sa page (recherche exacte du mandataire, signature au doigt, 2 pouvoirs maximum). Le pouvoir est annulé si le mandant se présente à l'accueil.
+- **Reste à voter** au pupitre, avec les téléphones inactifs et les bulletins papier.
+- **Kit papier de secours** (régie, onglet Séance) : bulletins à découper, feuille d'émargement vierge, consignes.
+- **Procès-verbal** : participation par vote (téléphone, procuration, papier, correspondance) et empreinte SHA-256 des résultats, figée à la clôture.
+- **Après l'AG** (administration) : dépôt des archives dans un dossier SharePoint (permission Microsoft `Files.ReadWrite.All`), puis rappel d'effacement des données personnelles.
+
 ## Où sont les données ?
 
 - Ce dépôt ne contient que l'affichage : **aucune donnée d'adhérent**.
@@ -21,7 +29,7 @@ et, le jour de l'assemblée, émargement et votes depuis le téléphone.
 
 ## Installation
 
-1. Supabase : créer le projet (région Europe), coller `supabase/01_installation.sql`, `supabase/02_jour_j.sql`, `supabase/03_securite.sql`, `supabase/04_page_publique.sql`, `supabase/05_cle_espace.sql`, `supabase/06_correspondance.sql`, `supabase/07_diapos_vote.sql`, `supabase/08_pause.sql`, `supabase/09_diaporama.sql` puis `supabase/10_page_publique.sql` dans le SQL Editor et les exécuter.
+1. Supabase : créer le projet (région Europe), coller `supabase/01_installation.sql`, `supabase/02_jour_j.sql`, `supabase/03_securite.sql`, `supabase/04_page_publique.sql`, `supabase/05_cle_espace.sql`, `supabase/06_correspondance.sql`, `supabase/07_diapos_vote.sql`, `supabase/08_pause.sql`, `supabase/09_diaporama.sql` puis `supabase/10_page_publique.sql`, `supabase/11_pouvoirs.sql` dans le SQL Editor et les exécuter.
 2. Renseigner `supabaseUrl` et `supabaseKey` (clé publishable) dans `config.js`.
 3. Microsoft Entra : inscription d'application « Vote AG ASSDCA » (application monopage,
    adresse de retour `https://assdca-76.github.io/vote/admin.html`, autorisation déléguée `Mail.Send.Shared`),

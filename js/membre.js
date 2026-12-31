@@ -34,6 +34,60 @@
     return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(txt);
   }
 
+  // Pouvoir en ligne : le mandataire est cherché par son nom exact, l'adhérent signe au doigt.
+  const jourCourt = t => new Date(t).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long', timeZone: 'Europe/Paris'});
+  function blocPouvoir(m) {
+    const P = m.pouvoir, papier = '<a class="btn clair" href="convocation.pdf" target="_blank" rel="noopener">📄 Formulaire de pouvoir papier</a>';
+    let h;
+    if (P.donne) h = `<div class="encadre ok"><p>Vous avez donné pouvoir à <b>${esc(P.donne.nom)}</b>${P.donne.le ? ' le ' + esc(jourCourt(P.donne.le)) : ''}${P.donne.en_ligne ? ', en ligne' : ''}.</p>
+        <p class="petit" style="margin-top:6px">Il ou elle votera pour vous s’il est présent le jour de l’assemblée. Si vous venez finalement, votre pouvoir est annulé à l’accueil et vous votez vous-même.</p></div>
+        ${P.ouvert && P.donne.en_ligne ? '<div class="ligne" style="margin-top:12px"><button class="btn clair" id="pv-ret">Retirer mon pouvoir</button></div>' : ''}`;
+    else if (P.recus.length) h = `<p>Vous portez le pouvoir de <b>${P.recus.map(esc).join('</b> et de <b>')}</b>. Le jour de l’assemblée, votre téléphone vous fera signer et voter aussi pour ${P.recus.length > 1 ? 'eux' : 'cette personne'}.</p>
+        <p class="petit muted" style="margin-top:6px">Comme vous portez un pouvoir, vous ne pouvez pas donner le vôtre.</p>`;
+    else if (P.correspondance) h = '<p>Vous avez voté par correspondance : vos votes sont déjà pris en compte, sans pouvoir.</p>';
+    else if (P.ouvert) h = `<p>Désignez un autre membre de l’association qui votera pour vous (2 pouvoirs au plus par membre, article 11 des statuts), puis signez avec le doigt.</p>
+        <div id="pv-zone" style="margin-top:12px"><button class="btn large" id="pv-go">Donner pouvoir en ligne</button></div>
+        <div class="ligne" style="margin-top:10px">${papier}</div>`;
+    else h = `<p>Le pouvoir en ligne est fermé. Remettez le formulaire de pouvoir signé à votre mandataire : il le présentera à l’accueil.</p><div class="ligne" style="margin-top:12px">${papier}</div>`;
+    return `<section class="carte c-pouvoir" id="pouvoir"><h2>${P.recus.length && !P.donne ? 'Vos pouvoirs reçus' : 'Vous ne pourrez pas venir ?'}</h2>${h}<p class="alerte ko" id="pv-err" hidden></p></section>`;
+  }
+  // téléphone prêté ou lien ouvert par erreur : délier ce téléphone de la fiche
+  function lienPasMoi(membre) {
+    const pas = document.createElement('p'); pas.className = 'petit muted'; pas.style.cssText = 'text-align:center;margin:18px 0 8px';
+    pas.innerHTML = `Vous n’êtes pas ${esc(membre.prenom || '')} ${esc(membre.nom || '')} ? <button class="lien" id="pasmoi" style="background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer">Délier ce téléphone</button>`;
+    $page.appendChild(pas);
+    document.getElementById('pasmoi').onclick = () => { if (!confirm('Délier ce téléphone de cette fiche ? Pour la retrouver, il faudra rescanner le QR code personnel de la convocation.')) return;
+      try { localStorage.removeItem('ag_jeton'); } catch (e) {} location.replace(location.pathname); };
+  }
+  const afficher = (c, m) => { rendre(c, m); brancherPouvoir(c, m); lienPasMoi(m); };
+  function brancherPouvoir(c, m) {
+    const err = t => { const e = document.getElementById('pv-err'); if (e) { e.textContent = t; e.hidden = !t; } };
+    const ret = document.getElementById('pv-ret');
+    if (ret) ret.onclick = async () => { if (!confirm('Retirer votre pouvoir ? Vous pourrez en donner un autre.')) return;
+      try { const r = await rpc('membre_pouvoir_retirer', {j: jeton}); afficher(c, Object.assign({}, m, r)); } catch (e) { err(e.message); } };
+    const go = document.getElementById('pv-go'); if (!go) return;
+    go.onclick = () => {
+      const z = document.getElementById('pv-zone');
+      z.innerHTML = `<label class="champ">Prénom et nom de votre mandataire<input id="pv-nom" autocomplete="off" placeholder="ex. Claire Martin"></label>
+        <div class="ligne" style="margin-top:8px"><button class="btn" id="pv-ch">Chercher</button></div><div id="pv-res" style="margin-top:12px"></div>`;
+      const nom = document.getElementById('pv-nom'); nom.focus();
+      const cherche = async () => { err('');
+        try { const t = await rpc('membre_pouvoir_chercher', {j: jeton, nom: nom.value}); const res = document.getElementById('pv-res');
+          if (!t) { res.innerHTML = '<p class="petit">Aucun membre ne correspond exactement. Vérifiez l’orthographe du prénom et du nom.</p>'; return; }
+          res.innerHTML = `<div class="encadre"><p>Votre mandataire : <b>${esc(t.nom)}</b></p></div>
+            <p class="petit" style="margin:10px 0 6px">Je donne pouvoir à ${esc(t.nom)} pour me représenter et voter en mon nom à l’assemblée générale. Signez dans le cadre :</p>
+            <canvas id="pv-sig" class="sig" style="width:100%;height:170px;border:2px dashed #C9CCEA;border-radius:12px;background:#fff"></canvas>
+            <div class="ligne" style="margin-top:8px"><button class="btn clair petit" id="pv-eff">Effacer</button><button class="btn" id="pv-ok">Valider mon pouvoir</button></div>`;
+          const S = window.SIGNATURE(document.getElementById('pv-sig'));
+          document.getElementById('pv-eff').onclick = () => S.effacer();
+          document.getElementById('pv-ok').onclick = async () => { if (S.vide()) return err('Signez dans le cadre avant de valider.');
+            try { const r = await rpc('membre_pouvoir_donner', {j: jeton, mandataire: t.id, sig: S.image()}); afficher(c, Object.assign({}, m, r));
+              document.getElementById('pouvoir').scrollIntoView({block: 'center'}); } catch (e) { err(e.message); } };
+        } catch (e) { err(e.message); } };
+      document.getElementById('pv-ch').onclick = cherche; nom.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); cherche(); } };
+    };
+  }
+
   function rendre(c, membre) {
     const d = new Date(c.date_ag), auj = jourParis(new Date()) === jourParis(d), passe = Date.now() > d.getTime() + 6 * 3600e3;
     const nom = membre ? esc(membre.prenom || membre.nom) : '';
@@ -77,9 +131,9 @@
         <p>À l’issue de l’assemblée, un dîner réunira les adhérents qui le souhaitent. <b>Participation : ${esc(c.diner_prix)} par personne</b>, à régler en ligne au plus tard le <b>${esc(c.diner_limite)}</b>.</p>
         ${menu.length ? `<div class="menu">${menu.map((x, i) => `<p><b>${lab[i] || ''}</b><br>${esc(x)}</p>`).join('')}</div>` : ''}
         <a class="btn vert large" href="${esc(c.diner_lien)}" target="_blank" rel="noopener">Payer mon repas</a></section>` : ''}
-      <section class="carte"><h2>Vous ne pourrez pas venir ?</h2>
-        <p>Vous pouvez donner pouvoir à un autre membre (2 pouvoirs maximum par membre, article 11 des statuts). Remplissez le formulaire de pouvoir : votre mandataire le présentera à l’accueil.</p>
-        <div class="ligne" style="margin-top:12px"><a class="btn clair" href="convocation.pdf" target="_blank" rel="noopener">📄 Convocation et formulaire de pouvoir</a></div></section>
+      ${membre && membre.pouvoir ? blocPouvoir(membre) : `<section class="carte"><h2>Vous ne pourrez pas venir ?</h2>
+        <p>Vous pouvez donner pouvoir à un autre membre (2 pouvoirs maximum par membre, article 11 des statuts). Depuis votre page personnelle (QR code de votre convocation), vous pouvez le faire en ligne. Sinon, remplissez le formulaire de pouvoir : votre mandataire le présentera à l’accueil.</p>
+        <div class="ligne" style="margin-top:12px"><a class="btn clair" href="convocation.pdf" target="_blank" rel="noopener">📄 Convocation et formulaire de pouvoir</a></div></section>`}
       <section class="carte c-faq"><h2>Questions fréquentes</h2>
         <details><summary>Je n’ai pas de smartphone.</summary><p>Présentez-vous à l’accueil : on vous remet des bulletins papier, comptés avec les votes des téléphones.</p></details><details><summary>Mon téléphone est déchargé ou s’éteint.</summary><p>Pensez à le charger avant de venir. S’il s’éteint, rallumez-le et rouvrez la page : vous retrouvez vos votes. Sinon, l’accueil vous remet des bulletins papier.</p></details><details><summary>J’arrive en retard.</summary><p>Présentez-vous à l’accueil. Tant que l’émargement n’est pas clos, vous pouvez voter les résolutions qui restent.</p></details><details><summary>J’ai perdu ma convocation ou mon QR code.</summary><p>Aucun problème : scannez le QR code affiché à l’entrée, votre téléphone affiche un code à 4 chiffres, et l’accueil vous retrouve.</p></details><details><summary>Peut-on savoir ce que j’ai voté ?</summary><p>Non pour les votes à bulletin secret, dont l’élection du conseil d’administration : l’application enregistre seulement que vous avez voté.</p></details>
         ${c.contact ? `<p class="petit" style="margin-top:12px">Une autre question ? Écrivez-nous à <a href="mailto:${esc(c.contact)}">${esc(c.contact)}</a>.</p>` : ''}</section>
@@ -115,14 +169,8 @@
       }
       c = membre ? membre.config : await rpc('config_publique');
       if (membre && (entree || ['accueil', 'seance'].includes(c.etat))) { clearInterval(window.__rebours); clearInterval(window.__diapos); document.body.classList.remove('vitrine'); return window.DIRECT.demarrer(jeton, entree); }
-      rendre(c, membre);
-      if (membre) {   // téléphone prêté ou lien ouvert par erreur : délier ce téléphone de la fiche
-        const pas = document.createElement('p'); pas.className = 'petit muted'; pas.style.cssText = 'text-align:center;margin:18px 0 8px';
-        pas.innerHTML = `Vous n’êtes pas ${esc(membre.prenom || '')} ${esc(membre.nom || '')} ? <button class="lien" id="pasmoi" style="background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer">Délier ce téléphone</button>`;
-        $page.appendChild(pas);
-        document.getElementById('pasmoi').onclick = () => { if (!confirm('Délier ce téléphone de cette fiche ? Pour la retrouver, il faudra rescanner le QR code personnel de la convocation.')) return;
-          try { localStorage.removeItem('ag_jeton'); } catch (e) {} location.replace(location.pathname); };
-      }
+      rendre(c, membre); if (membre && membre.pouvoir) brancherPouvoir(c, membre);
+      if (membre) lienPasMoi(membre);
       // Le jour J, la page bascule toute seule dès l'ouverture de l'accueil.
       if (membre && !window.__veille) window.__veille = setInterval(async () => {
         try { const x = await rpc('config_publique'); if (['accueil', 'seance'].includes(x.etat)) { clearInterval(window.__veille); clearInterval(window.__rebours); clearInterval(window.__diapos); document.body.classList.remove('vitrine'); window.DIRECT.demarrer(jeton, false); } } catch (e) {}

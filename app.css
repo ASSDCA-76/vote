@@ -128,3 +128,6 @@ body.vitrine .rebours>*:not(.diapos):not(.vitrine-logos){position:relative;z-ind
 }
 .c-faq details{border-top:1px solid #E4E7EC;padding:10px 0}.c-faq details:first-of-type{border-top:0}
 .c-faq summary{cursor:pointer;font-weight:700;color:#1C1C68;list-style-position:outside}.c-faq details p{margin:6px 0 0;color:#344054}
+.c-pouvoir .champ{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px}
+.c-pouvoir input{width:100%;border:1px solid #D0D5DD;border-radius:10px;padding:11px 12px;font:inherit;background:#fff}
+.c-pouvoir input:focus{outline:2px solid #7FD6A5;border-color:#7FD6A5}

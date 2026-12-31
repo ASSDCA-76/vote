@@ -41,6 +41,14 @@
     do { attente = false; await S.faire('admin_diapo', {i: D.config.diapo}); } while (attente);
     occupe = false; charger();
   }
+  // Reste à voter : les voix pas encore exprimées ; un téléphone inactif (page fermée, batterie, réseau) passe en tête
+  function resteAVoter(r) {
+    const l = [...(r.restants || [])].sort((a, b) => (b.inactif - a.inactif) || (b.sans_telephone - a.sans_telephone) || a.nom.localeCompare(b.nom, 'fr'));
+    if (!l.length) return '<p class="alerte ok" style="margin-bottom:12px">Toutes les voix se sont exprimées.</p>';
+    const ina = new Set(l.filter(x => x.inactif).map(x => x.votant || x.nom)).size, pap = l.filter(x => x.sans_telephone).length, max = 12;
+    return `<details class="reste" ${l.length <= 6 || ina ? 'open' : ''}><summary><b>Reste à voter : ${l.length}</b>${ina ? ` · <span class="r-ina">📵 ${ina} téléphone${ina > 1 ? 's' : ''} inactif${ina > 1 ? 's' : ''}</span>` : ''}${pap ? ` · 📝 ${pap} bulletin${pap > 1 ? 's' : ''} papier` : ''}</summary>
+      <ul>${l.slice(0, max).map(x => `<li class="${x.inactif ? 'ina' : ''}">${x.inactif ? '📵 ' : x.sans_telephone ? '📝 ' : ''}<b>${esc(x.nom)}</b>${x.votant ? ` <span class="muted">· pouvoir porté par ${esc(x.votant)}</span>` : ''}</li>`).join('')}${l.length > max ? `<li class="muted">et ${l.length - max} autre${l.length - max > 1 ? 's' : ''}</li>` : ''}</ul></details>`;
+  }
   async function rendre() {
     const c = D.config, vue = (c.ecran || {}).vue, d = D.diapos, i = d.findIndex(x => x.id === c.diapo);
     const rs = D.resolutions, lie = vue !== 'bilan' && i >= 0 && d[i].resolution_id ? rs.find(x => x.id === d[i].resolution_id) : null;
@@ -93,7 +101,7 @@
       if (r.statut === 'ouvert') {
         const pct = r.voix_attendues ? Math.round(r.bulletins / r.voix_attendues * 100) : 0;
         h += `<div class="barre" style="height:18px"><div style="width:${pct}%"></div></div><p style="margin:6px 0 12px"><b style="font-size:22px">${r.bulletins} / ${r.voix_attendues}</b> voix</p>
-          <button class="btn rouge geant large" data-st="clos" data-id="${r.id}">Clore le vote</button>`;
+          ${resteAVoter(r)}<button class="btn rouge geant large" data-st="clos" data-id="${r.id}">Clore le vote</button>`;
       } else {
         h += `${r.statut === 'annonce' ? `<p class="petit">Demandes de scrutin secret : <b>${r.demandes}</b></p>` : ''}<div class="ligne" style="margin-top:8px">
           ${r.statut === 'brouillon' ? `<button class="btn orange geant" data-st="annonce" data-id="${r.id}">Annoncer</button>` : ''}<button class="btn geant" data-st="ouvert" data-id="${r.id}">Ouvrir le vote</button></div>`;

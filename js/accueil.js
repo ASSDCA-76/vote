@@ -56,7 +56,7 @@
     const charge = id => D.membres.filter(x => x.mandataire_id === id).length;
     document.getElementById('tous').innerHTML = liste.map(m => {
       const mand = m.mandataire_id && D.membres.find(x => x.id === m.mandataire_id);
-      const etat = m.correspondance ? '<span class="pastille">vote par correspondance</span>' : m.present ? `<span class="pastille ok">présent${m.sans_telephone ? ' · papier' : ''}${m.signe ? ' · signé' : ''}</span>` : mand ? `<span class="pastille">représenté par ${esc(nom(mand))}</span>` : m.demande ? '<span class="pastille att">arrivée signalée</span>' : '';
+      const etat = m.correspondance ? '<span class="pastille">vote par correspondance</span>' : m.present ? `<span class="pastille ok">présent${m.sans_telephone ? ' · papier' : ''}${m.signe ? ' · signé' : ''}</span>` : mand ? `<span class="pastille${mand.present ? '' : ' att'}">${m.pouvoir_en_ligne ? 'pouvoir en ligne à' : 'représenté par'} ${esc(nom(mand))}${mand.present ? '' : ' · pas encore arrivé'}</span>` : m.demande ? '<span class="pastille att">arrivée signalée</span>' : '';
       const detail = ouvert === m.id && m.correspondance ? `<div style="flex-basis:100%;margin-top:6px" class="petit muted">A voté par correspondance : ni émargement, ni vote en séance, ni procuration (règlement intérieur, article 8).</div>` : ouvert === m.id ? `<div style="flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
         ${m.present ? `<button class="btn clair petit" data-ann="${m.id}">Annuler la présence</button>`
           : `<button class="btn petit" data-pr="${m.id}">Présent avec téléphone</button><button class="btn clair petit" data-pp="${m.id}">Présent sans téléphone (bulletins papier)</button>

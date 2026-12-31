@@ -78,3 +78,7 @@ button.dvign:hover img{transform:scale(1.03)}.dvign img{transition:transform .25
 .cphoto img{width:100%;height:100%;object-fit:cover}.cphoto span{display:flex;flex-direction:column;align-items:center;font-size:30px;color:#5A5A7A}.cphoto small{font-size:11px}
 .pgen{aspect-ratio:16/9;border-radius:12px;background:linear-gradient(135deg,#1C1C68,#34347E);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:12px}
 .pgen i{font-style:normal;font-size:40px}.pgen b{font:800 18px Montserrat,sans-serif}.pgen small{opacity:.7;font-size:12px}
+/* pupitre : reste à voter */
+.reste{background:#F8FAFA;border:1px solid #E4E7EC;border-radius:12px;padding:8px 12px;margin:0 0 12px}
+.reste summary{cursor:pointer;font-size:14px}.reste ul{list-style:none;margin:8px 0 2px;padding:0;display:flex;flex-direction:column;gap:4px;font-size:14px;max-height:240px;overflow:auto}
+.reste li.ina{color:#B42318}.r-ina{color:#B42318;font-weight:700}
