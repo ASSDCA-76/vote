@@ -58,7 +58,7 @@ ol.odj{margin:0;padding-left:22px}ol.odj li{padding:3px 0}
 body.vitrine .bandeau{position:absolute;top:0;left:0;right:0;z-index:2;background:transparent}
 body.vitrine .page{max-width:none;padding:0;gap:0}
 body.vitrine .rebours{position:relative;border-radius:0;min-height:min(86vh,640px);padding:96px 20px 40px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;
-  background:linear-gradient(180deg,rgba(20,20,79,.35),rgba(20,20,79,0) 35%,rgba(20,20,79,.6)),url(img/falaises.svg) 58% center/cover #1C1C68}
+  background:radial-gradient(circle at 80% 45%,#3a3f9a 0,rgba(58,63,154,0) 55%),linear-gradient(160deg,#14144f,#1C1C68 55%,#2B2E83)}
 body.vitrine .rebours h1{font-size:clamp(28px,6vw,52px);line-height:1.05;margin:10px 0 22px;text-shadow:0 2px 18px rgba(0,0,0,.35)}
 body.vitrine .rebours .kick{font-size:13px}
 body.vitrine .chrono{max-width:520px;width:100%}
@@ -80,7 +80,7 @@ body.vitrine .rebours .quand{font-size:17px;text-shadow:0 1px 10px rgba(0,0,0,.4
 .diapos img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s ease}
 .diapos img.on{opacity:1}
 .diapos::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,20,79,.55),rgba(20,20,79,.25) 35%,rgba(20,20,79,.8))}
-body.vitrine .rebours>*:not(.diapos){position:relative;z-index:1}
+body.vitrine .rebours>*:not(.diapos):not(.vitrine-logos){position:relative;z-index:1}
 @media (min-width:900px){.diapos::after{background:linear-gradient(90deg,rgba(20,20,79,.85),rgba(20,20,79,.45) 55%,rgba(20,20,79,.15)),linear-gradient(180deg,rgba(20,20,79,.4),transparent 30%)}}
 /* bandeau des activités : logos qui défilent */
 .activites{grid-column:1/-1;background:#fff;border-radius:16px;padding:18px 0 16px;box-shadow:0 1px 3px rgba(16,24,40,.08);overflow:hidden}
@@ -94,3 +94,17 @@ body.vitrine .rebours>*:not(.diapos){position:relative;z-index:1}
 .activites figcaption{font-size:13px;color:#5A5A7A;text-align:center}
 @keyframes defile{to{transform:translateX(calc(-50% - 8px))}}
 @media (prefers-reduced-motion:reduce){.piste{animation:none;flex-wrap:wrap;width:auto;justify-content:center}.piste figure[aria-hidden]{display:none}.defile{-webkit-mask-image:none;mask-image:none}}
+
+/* vitrine des logos dans le bandeau (remplace les photos) */
+.vitrine-logos{position:relative;width:240px;height:166px;margin:0 auto 18px;flex:none}
+.vitrine-logos figure{position:absolute;inset:0;margin:0;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;transform:scale(.96);transition:opacity 1s ease,transform 1s ease}
+.vitrine-logos figure.on{opacity:1;transform:none}
+.vitrine-logos span{width:100%;height:130px;flex:none;background:#fff;border-radius:18px;display:flex;align-items:center;justify-content:center;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.vitrine-logos img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.vitrine-logos figcaption{font-size:14px;color:#DFE0F2;line-height:1.2}
+@media (min-width:900px){
+  .vitrine-logos{position:absolute;right:max(40px,calc((100vw - 1100px)/2 + 14px));top:50%;width:380px;height:280px;margin:-110px 0 0;z-index:1}
+  .vitrine-logos figcaption{font-size:16px}
+  .vitrine-logos span{height:240px}
+}
+@media (prefers-reduced-motion:reduce){.vitrine-logos figure{transition:none}}

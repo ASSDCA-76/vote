@@ -39,12 +39,10 @@
 
     const menu = (c.diner_menu || []), lab = ['Entrée', 'Plat', 'Dessert'];
     document.body.classList.add('vitrine');
-    const diapos = `<div class="diapos" aria-hidden="true">${[1, 2, 3, 4, 5, 6].map(i => `<img src="img/carrousel/${i}.webp" alt=""${i === 1 ? ' class="on"' : ' loading="lazy"'}>`).join('')}</div>`;
+    const diapos = `<div class="vitrine-logos" role="img" aria-label="Les activités de l’ASSDCA : secours et sécurité civile, Les Solidaires, L’Écosse Solidaire, Les Trouvailles de Valentin">${LOGOS.map((l, i) => `<figure${i === 0 ? ' class="on"' : ''}><span><img src="img/logos/${l[0]}" alt=""></span><figcaption>${esc(l[2])}</figcaption></figure>`).join('')}</div>`;
     haut = haut.replace('<section class="rebours">', '<section class="rebours">' + diapos);
     $page.innerHTML = haut + `<div class="grille">
       ${membre ? '' : `<div class="carte encadre petit">Cette page est la page générale de l’assemblée. Pour retrouver votre page personnelle, scannez le QR code de votre convocation.</div>`}
-      <section class="activites" aria-labelledby="act-t"><h2 id="act-t">Une association, plusieurs missions</h2>
-        <div class="defile"><div class="piste">${[0, 1].map(k => LOGOS.map(l => `<figure${k ? ' aria-hidden="true"' : ''}><span><img src="img/logos/${l[0]}" alt="${k ? '' : esc(l[1])}"></span><figcaption>${esc(l[2])}</figcaption></figure>`).join('')).join('')}</div></div></section>
       <section class="carte"><h2>Le rendez-vous</h2>
         <p><b>${esc(fmtDate(d))}</b> à <b>${esc(fmtHeure(d))}</b> · accueil à partir de ${esc(c.accueil)}</p>
         <p>${esc(c.lieu)}<br><span class="muted">${esc(c.adresse)}</span></p>
@@ -74,8 +72,8 @@
 
     clearInterval(window.__diapos);
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      let n = 0; const l = document.querySelectorAll('.diapos img');
-      window.__diapos = setInterval(() => { l[n].classList.remove('on'); n = (n + 1) % l.length; l[n].classList.add('on'); }, 6000);
+      let n = 0; const l = document.querySelectorAll('.vitrine-logos figure');
+      window.__diapos = setInterval(() => { l[n].classList.remove('on'); n = (n + 1) % l.length; l[n].classList.add('on'); }, 4000);
     }
     if (!auj && !passe) {
       const maj = () => {
