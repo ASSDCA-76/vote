@@ -368,7 +368,18 @@
       <label class="champ">Adresse d’envoi<input name="expediteur" type="email" value="${esc(c.expediteur || '')}"></label>
       <p style="margin-top:14px"><button class="btn">Enregistrer</button></p></form>
       <form class="carte" id="fp"><h2>Mot de passe de l’administration</h2><div class="grille2"><label class="champ">Actuel<input type="password" name="a" autocomplete="current-password" required></label><label class="champ">Nouveau (14 caractères minimum)<input type="password" name="n" autocomplete="new-password" required></label></div>
-      <p style="margin-top:12px"><button class="btn clair">Changer le mot de passe</button></p></form>`;
+      <p style="margin-top:12px"><button class="btn clair">Changer le mot de passe</button></p></form>
+      <section class="carte"><h2>Clé de l’Espace ASSDCA</h2>
+      <p class="petit muted">Elle permet à la page « Assemblée » de l’Espace de lire l’ordre du jour, qui n’est plus sur la page publique. Avec elle, on ne lit que les informations de la page d’un adhérent : aucun adhérent, aucun vote. Collez-la dans l’Espace, page Assemblée, puis ne la transmettez à personne d’autre.</p>
+      <p id="cleesp" class="petit" style="margin-top:10px;word-break:break-all"></p>
+      <p class="ligne" style="margin-top:10px"><button class="btn clair" id="cleaff" type="button">Afficher et copier la clé</button><button class="btn clair" id="cleren" type="button">Renouveler la clé</button></p></section>`;
+    const cle = async neuve => {
+      try { const k = await appel('admin_cle_espace', {nouvelle: neuve}); document.getElementById('cleesp').textContent = k;
+        try { await navigator.clipboard.writeText(k); message(neuve ? 'Nouvelle clé copiée : collez-la dans l’Espace' : 'Clé copiée'); } catch (e) { message('Clé affichée'); } }
+      catch (e) { message(e.message, true); }
+    };
+    document.getElementById('cleaff').onclick = () => cle(false);
+    document.getElementById('cleren').onclick = () => { if (confirm('Renouveler la clé ? L’Espace ne lira plus l’ordre du jour tant que la nouvelle clé n’y aura pas été collée.')) cle(true); };
     const f = document.getElementById('fr');
     f.onsubmit = async ev => {
       ev.preventDefault();
