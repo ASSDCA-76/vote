@@ -14,7 +14,9 @@
     const t = await r.text();
     let d = null; try { d = t ? JSON.parse(t) : null; } catch (e) { d = t; }
     if (!r.ok) {
-      const msg = (d && (d.message || d.hint)) || ('Erreur ' + r.status);
+      let msg = (d && (d.message || d.hint)) || ('Erreur ' + r.status);
+      if (/Could not find the function|schema cache/i.test(msg)) msg = 'La base n’est pas encore installée : exécutez le script 01_installation.sql dans Supabase (SQL Editor).';
+      if (r.status === 401 || /Invalid API key/i.test(msg)) msg = 'Clé Supabase refusée : vérifiez la clé publishable dans config.js.';
       const err = new Error(msg); err.code = d && d.code; throw err;
     }
     return d;
