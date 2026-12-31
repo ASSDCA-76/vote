@@ -116,3 +116,13 @@ body.vitrine .rebours>*:not(.diapos):not(.vitrine-logos){position:relative;z-ind
 .cartes>.carte{margin-bottom:14px}
 .photo-lieu{display:block;width:calc(100% + 36px);margin:-18px -18px 14px;aspect-ratio:16/9;object-fit:cover;border-radius:16px 16px 0 0}
 @media (min-width:900px){.photo-lieu{width:calc(100% + 48px);margin:-24px -24px 16px}}
+
+/* logos posés directement sur le fond bleu, comme des photos : disque blanc estompé, sans cadre */
+.vitrine-logos{width:220px;height:250px}
+.vitrine-logos span{height:220px;width:220px;margin:0 auto;border-radius:50%;box-shadow:none;padding:34px;
+  background:radial-gradient(circle,#fff 0,#fff 63%,rgba(255,255,255,.5) 67%,rgba(255,255,255,0) 71%)}
+.vitrine-logos img{border-radius:0}
+@media (min-width:900px){
+  .vitrine-logos{width:440px;height:480px;margin-top:-210px}
+  .vitrine-logos span{height:440px;width:440px;padding:72px}
+}
