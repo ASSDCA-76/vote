@@ -8,8 +8,8 @@
   document.getElementById('plein').onclick = () => { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); };
   document.addEventListener('fullscreenchange', () => { document.getElementById('plein').style.display = document.fullscreenElement ? 'none' : ''; });
 
-  const pied = E => `<div class="pied"><span class="marque"><img src="img/logos/assdca.webp" alt="">ASSDCA · ${esc(E.titre)}</span><span>${E.quorum.voix} voix · quorum ${E.quorum.atteint ? '<b class="elu">atteint</b>' : E.quorum.seuil}</span></div>`;
-  const vue = (h, E) => `<div class="deco" aria-hidden="true"></div><div class="v">${h}</div>${pied(E)}`;
+  const haut = E => `<div class="haut"><span class="marque"><img src="img/logos/assdca.webp" alt="">ASSDCA · ${esc(E.titre)}</span><span class="etat">${E.quorum.voix} voix · quorum ${E.quorum.atteint ? '<b>atteint</b>' : E.quorum.seuil}</span></div>`;
+  const vue = (h, E) => `${haut(E)}<div class="corps"><div class="deco" aria-hidden="true"></div><div class="v">${h}</div></div>`;
 
   // écran d’accueil : titre, date, lieu, devise, et les logos de l’association qui défilent
   const LOGOS = [['assdca.webp', 'ASSDCA'], ['securite-civile.webp', 'Association agréée de sécurité civile'], ['cadets.webp', 'Les Cadets de l’ASSDCA'],
@@ -45,15 +45,15 @@
     if (v === 'rebours') {
       setTimeout(() => {
         const maj = () => { const s = Math.max(0, Math.floor((new Date(E.date_ag) - Date.now()) / 1000)), el = document.getElementById('chr');
-          if (el) el.textContent = s > 3600 ? Math.floor(s / 3600) + ' h ' + String(Math.floor(s / 60) % 60).padStart(2, '0') : String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+          if (el) el.textContent = s >= 86400 ? Math.floor(s / 86400) + ' j ' + Math.floor(s / 3600) % 24 + ' h' : s > 3600 ? Math.floor(s / 3600) + ' h ' + String(Math.floor(s / 60) % 60).padStart(2, '0') : String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
         maj(); rebours = setInterval(maj, 1000);
       });
-      return vue(`<p class="k">${esc(E.titre)}</p><h2>Début de la séance dans</h2><p class="gros" id="chr">…</p><h2 style="margin-top:4vh">${q.presents} membres émargés · ${q.voix} voix</h2>`, E);
+      return vue(`<p class="k">${esc(E.titre)}</p><h2>Début de la séance dans</h2><p class="gros" id="chr">…</p><p class="pastille">👥 ${q.presents} membres émargés · ${q.voix} voix</p>`, E);
     }
     if (v === 'quorum') return vue(`<p class="k">Quorum</p><h1>Présence à l’assemblée</h1><div class="grille"><div class="case"><b>${q.presents}</b>présents</div><div class="case"><b>${q.representes}</b>représentés</div><div class="case"><b>${q.voix}</b>voix</div></div>
-      <h2 style="margin-top:4vh">${q.atteint ? '✔ Quorum atteint' : 'Quorum : ' + q.seuil + ' voix nécessaires'}${q.clos ? ' · émargement clôturé' : ''}</h2>`, E);
+      <p class="pastille ${q.atteint ? 'ok' : ''}">${q.atteint ? '✔ Quorum atteint' : 'Quorum : ' + q.seuil + ' voix nécessaires'}${q.clos ? ' · émargement clôturé' : ''}</p>`, E);
     if (v === 'questions') return vue(`<p class="k">Questions diverses</p>${E.parole ? `<h2>La parole est à</h2><h1>${esc(E.parole.auteur)}</h1><h2 style="opacity:.8">${esc(E.parole.theme)}</h2>` : '<h1>Questions diverses</h1>'}
-      <h2 style="margin-top:4vh;opacity:.8">${E.attente} question(s) en attente · posez la vôtre depuis votre téléphone</h2>`, E);
+      <p class="pastille">🎤 ${E.attente} question(s) en attente · posez la vôtre depuis votre téléphone</p>`, E);
     if (v === 'bilan') return vue(`<p class="k">Bilan des votes</p><h1>Résultats de l’assemblée</h1><div class="bilan">${(E.bilan || []).map(x => {
         if (x.type === 'simple') {
           const s = R.simple(x.resultats);
@@ -68,7 +68,7 @@
     if (r.statut === 'ouvert') {
       const pct = r.voix_attendues ? Math.round(r.bulletins / r.voix_attendues * 100) : 0;
       if (r.type === 'election' && r.resultats) return vue(`${entete}${course(R.election(r.resultats, r.nb_choix), r.nb_choix, true)}
-        <p style="font-size:2.4vh;opacity:.8;margin-top:1.5vh">${r.nb_choix} siège(s) · classement en direct</p>
+        <p class="disc">${r.nb_choix} siège(s) · classement en direct</p>
         <p style="font-size:5vh;font-weight:800;margin-top:1vh">${r.bulletins} <span style="font-size:3vh;opacity:.7">/ ${r.voix_attendues} voix</span></p><div class="barre"><div style="width:${pct}%"></div></div>`, E);
       return vue(`${entete}<h2 style="opacity:.85">Votez sur votre téléphone</h2>
         <p class="gros" style="margin-top:3vh">${r.bulletins} <span style="font-size:5vh;opacity:.7">/ ${r.voix_attendues} voix</span></p><div class="barre"><div style="width:${pct}%"></div></div>`, E);
@@ -77,11 +77,11 @@
     if (r.type === 'simple') {
       const s = R.simple(r.resultats), ligne = (l, n) => `<div class="l"><span class="n">${l}</span><div class="b"><div style="width:${s.bulletins ? n / s.bulletins * 100 : 0}%"></div></div><span class="c">${n}</span></div>`;
       return vue(`${entete}<p style="margin:1vh 0 3vh"><span class="${s.adoptee ? 'adopte' : 'rejete'}">${r.essai ? '✔ Tout fonctionne' : s.adoptee ? '✔ Adoptée' : '✖ Rejetée'}</span></p>
-        ${ligne('Pour', s.pour)}${ligne('Contre', s.contre)}${ligne('Abstention', s.abst)}<p style="font-size:2.4vh;opacity:.8;margin-top:2vh">${s.bulletins} bulletin(s) sur ${r.voix_attendues} voix</p>`, E);
+        ${ligne('Pour', s.pour)}${ligne('Contre', s.contre)}${ligne('Abstention', s.abst)}<p class="disc">${s.bulletins} bulletin(s) sur ${r.voix_attendues} voix</p>`, E);
     }
     const e = R.election(r.resultats, r.nb_choix);
     return vue(`${entete}${course(e, r.nb_choix, false)}
-      <p style="font-size:2.4vh;opacity:.8;margin-top:1.5vh">${e.bulletins} bulletin(s) dont ${e.blancs} blanc(s) · ${r.nb_choix} siège(s)</p>${e.note ? `<p style="font-size:2.4vh;color:#F2A65A;margin-top:.5vh">${esc(e.note)}</p>` : ''}`, E);
+      <p class="disc">${e.bulletins} bulletin(s) dont ${e.blancs} blanc(s) · ${r.nb_choix} siège(s)</p>${e.note ? `<p class="note">${esc(e.note)}</p>` : ''}`, E);
   }
 
   // Élection : une ligne par candidat, placée selon son rang ; l'écran anime les montées et descentes entre deux relevés.
