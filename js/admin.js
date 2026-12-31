@@ -60,6 +60,8 @@
   }
   const $c = () => document.getElementById('contenu');
   const actifs = () => membres.filter(m => m.actif);
+  // Adhérent fictif pour les aperçus et les envois tests, quand la liste n'est pas encore importée
+  const EXEMPLE = {id: null, nom: 'EXEMPLE', prenom: 'Adhérent', email: null, jeton: 'exemple'};
 
   // ---------------------------------------------------------------- tableau de bord
   function bord() {
@@ -202,7 +204,7 @@
 
   function vueConvoc() {
     const a = actifs(), avec = a.filter(m => m.email), aFaire = avec.filter(m => !m.convoc_le), papier = a.filter(m => !m.email);
-    const ex = avec[0] || a[0];
+    const ex = avec[0] || a[0] || EXEMPLE;
     $c().innerHTML = `<section class="carte"><h2>Envoi depuis Microsoft 365</h2>${blocMicrosoft()}</section>
       <section class="carte"><h2>Convocations par e-mail</h2>
         <p class="petit muted">Chaque adhérent reçoit sa convocation, son QR code personnel et, en pièce jointe, la convocation et le formulaire de pouvoir (PDF). Un envoi toutes les 2 secondes environ (limite de Microsoft 365) : gardez la page ouverte.</p>
@@ -222,7 +224,6 @@
     const dest = document.getElementById('dest');
     dest.onchange = () => { document.getElementById('ltest').hidden = dest.value !== 'test'; };
     document.getElementById('voir').onclick = () => {
-      if (!ex) return message('Importez d’abord les adhérents.', true);
       const {sujet, html} = M.convocation(config, ex);
       $modal.innerHTML = `<div class="modal"><div class="carte" style="max-width:720px"><h2>Aperçu – ${esc(ex.prenom)} ${esc(ex.nom)}</h2><p class="petit muted" style="margin:6px 0 10px">Objet : ${esc(sujet)}</p>
         <iframe class="apercu" sandbox="" id="ifr"></iframe><p style="margin-top:10px;text-align:right"><button class="btn" id="fm">Fermer</button></p></div></div>`;
@@ -234,7 +235,6 @@
       let liste;
       if (dest.value === 'test') {
         const adr = document.getElementById('atest').value.trim(); if (!adr) return message('Indiquez l’adresse de test.', true);
-        if (!ex) return message('Importez d’abord les adhérents.', true);
         liste = [Object.assign({}, ex, {email: adr, test: true})];
       } else liste = dest.value === 'tous' ? avec : aFaire;
       if (!liste.length) return message('Aucun destinataire.', true);
@@ -331,7 +331,7 @@
     document.querySelectorAll('[data-test]').forEach(b => b.onclick = async () => {
       if (!M.SIMULATION && !M.compte()) return message('Connectez-vous d’abord à Microsoft 365.', true);
       const adr = prompt('Adresse e-mail pour le test :', M.compte() ? M.compte().username : ''); if (!adr) return;
-      const r = lire(b.dataset.test), ex = avec[0] || actifs()[0]; if (!ex) return message('Importez d’abord les adhérents.', true);
+      const r = lire(b.dataset.test), ex = avec[0] || actifs()[0] || EXEMPLE;
       await envoyerLot([Object.assign({}, ex, {email: adr, test: true})], m => M.rappel(config, m, r.sujet, r.texte), false, null, 'Rappel');
     });
     document.querySelectorAll('[data-prog]').forEach(b => b.onclick = async () => {
