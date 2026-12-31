@@ -65,3 +65,16 @@ button.dvign:hover img{transform:scale(1.03)}.dvign img{transition:transform .25
 /* pupitre : séance suspendue */
 .carte.suspendue{background:#FFF6EC;box-shadow:inset 0 0 0 2px #F2A65A}
 .carte.suspendue h2{color:#A8611C}
+.dcarte.gen{border-color:#B9BEDF}
+.dgen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px;text-align:center;color:#fff;font:800 14px/1.25 Montserrat,sans-serif;background:linear-gradient(135deg,#1C1C68,#34347E)}
+.dgen i{font-style:normal;font-size:26px;margin-bottom:4px}.dgen small{font:400 11px 'Open Sans',sans-serif;opacity:.75}
+.dgen.vote{background:linear-gradient(135deg,#F2A65A,#E58B3A);color:#1C1C68}
+.grille2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.cgrille{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-top:12px}
+.ccarte{border:2px solid #E4E7EC;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;background:#fff}
+.ccarte b{font-family:Montserrat,sans-serif;color:#1C1C68}
+.ccarte textarea{width:100%;font-size:13px;border:1px solid #D0D5DD;border-radius:9px;padding:7px;resize:vertical}
+.cphoto{width:120px;height:120px;border-radius:50%;overflow:hidden;cursor:pointer;background:#F1F4F4;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 4px #fff,0 0 0 6px #E4E7EC}
+.cphoto img{width:100%;height:100%;object-fit:cover}.cphoto span{display:flex;flex-direction:column;align-items:center;font-size:30px;color:#5A5A7A}.cphoto small{font-size:11px}
+.pgen{aspect-ratio:16/9;border-radius:12px;background:linear-gradient(135deg,#1C1C68,#34347E);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:12px}
+.pgen i{font-style:normal;font-size:40px}.pgen b{font:800 18px Montserrat,sans-serif}.pgen small{opacity:.7;font-size:12px}

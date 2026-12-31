@@ -8,7 +8,7 @@
 
   function squelette() {
     $page.innerHTML = `<div class="deux"><div>
-        <section class="carte"><p id="lie" class="encadre petit" style="display:none;margin:0 0 8px"></p><img id="apercu" alt="Diapositive à l’écran"><div class="ligne" style="justify-content:space-between;margin-top:10px">
+        <section class="carte"><p id="lie" class="encadre petit" style="display:none;margin:0 0 8px"></p><div id="gen" class="pgen" hidden></div><img id="apercu" alt="Diapositive à l’écran"><div class="ligne" style="justify-content:space-between;margin-top:10px">
           <button class="btn geant clair" id="prec">◀ Précédente</button><span id="num" class="muted"></span><button class="btn geant" id="suiv">Suivante ▶</button></div>
           <div class="ligne" style="margin-top:10px" id="vues"></div></section>
         <section class="carte" id="quest"></section></div>
@@ -48,6 +48,12 @@
       : `Diapositive ${i + 1} / ${d.length}${vue !== 'diapo' ? ' · écran sur « ' + esc(vue) + ' »' : ''}`;
     document.getElementById('suiv').textContent = vue === 'bilan' ? 'Fin' : d.length && i === d.length - 1 ? 'Bilan final ▶' : 'Suivante ▶';
     document.getElementById('suiv').disabled = vue === 'bilan';
+    const GEN = {vote: ['🗳️', 'Vote'], quorum: ['👥', 'Quorum en direct'], odj: ['📋', 'Ordre du jour'], chiffres: ['📊', 'Chiffres clés'], candidats: ['🧑‍🤝‍🧑', 'Les candidats'],
+      resultats: ['✅', 'Bilan des votes'], voter: ['📲', 'Comment voter'], cloture: ['🙏', 'Remerciements']};
+    const g = vue === 'bilan' ? ['✅', 'Bilan des votes'] : i >= 0 && d[i].genre ? GEN[d[i].genre] : null;
+    document.getElementById('gen').hidden = !g;
+    if (g) document.getElementById('gen').innerHTML = `<i>${g[0]}</i><b>${g[0] === '🗳️' && lie ? esc(lie.titre) : g[1]}</b><small>Diapositive générée par l’application</small>`;
+    document.getElementById('apercu').style.display = g ? 'none' : '';
     document.getElementById('apercu').style.visibility = c.diapo && vue !== 'bilan' ? 'visible' : 'hidden';
     document.getElementById('lie').innerHTML = lie ? `🗳️ Diapositive de vote : <b>${esc(lie.titre)}</b>` : '';
     document.getElementById('lie').style.display = lie ? '' : 'none';

@@ -221,7 +221,7 @@
       <section class="carte"><h2>Diapositives</h2><p class="petit">Enregistrez votre PowerPoint en PDF (Fichier > Exporter > PDF), puis choisissez-le ici. Chaque page devient une diapositive pilotée depuis le pupitre.</p>
       <p class="petit muted" style="margin-top:6px">${D.diapos.length} diapositive(s) chargée(s).</p>
       <div class="ligne" style="margin-top:8px"><input type="file" id="pdf" accept="application/pdf"></div><div id="prog" style="margin-top:8px"></div></section>
-      ${diaposVote()}`;
+      ${diaposVote()}${reglagesGeneres()}${candidatsSection()}`;
     document.getElementById('cp').onclick = () => navigator.clipboard.writeText(lien).then(() => S.toast('Lien copié'));
     document.getElementById('nk').onclick = async () => { if (confirm('Créer un nouveau lien d’écran ?')) { await S.faire('admin_ecran_cle', {nouvelle: true}, 'Nouveau lien créé'); await charger(); rendre(true); } };
     c.querySelectorAll('[data-vue]').forEach(b => b.onclick = () => act('admin_ecran', {vue: {vue: b.dataset.vue}}, 'Écran mis à jour'));
@@ -235,6 +235,7 @@
       document.getElementById('mvf').onclick = fermer; document.getElementById('mv').onclick = e => { if (e.target.id === 'mv') fermer(); };
     });
     if (D.diapos.length) chargerVignettes(c);
+    brancherGeneres(c);
   }
 
   // Diapositives de vote : chacune est reliée à une résolution. Le pupitre propose d’ouvrir ce vote en arrivant dessus,
@@ -249,19 +250,70 @@
     }).join('');
     const carte = x => {
       const r = x.resolution_id ? rs.find(y => y.id === x.resolution_id) : null;
+      const g = x.genre && GENRES[x.genre];
+      if (g && x.genre !== 'vote') return `<div class="dcarte gen"><div class="dvign"><span class="dgen"><i>${g[0]}</i>${g[1]}<small>générée par l’application</small></span><span class="dnum">${x.ordre}</span></div>
+        <div class="dpied"><span class="dtitre muted">Repère du PowerPoint, remplacé à l’écran par une diapositive animée</span></div></div>`;
       return `<div class="dcarte ${r ? 'vote' : ''}">
-        <button class="dvign" data-voir="${x.id}" title="Agrandir"><img data-vign="${x.id}" alt="Diapositive ${x.ordre}" ${VIGN.has(x.id) ? `src="${VIGN.get(x.id)}"` : ''}><span class="dnum">${x.ordre}</span>${r ? '<span class="dvote">🗳️ Vote</span>' : ''}</button>
+        ${g ? `<div class="dvign"><span class="dgen vote"><i>🗳️</i>${r ? esc(nom(r)) : 'Vote'}<small>annonce et vote générés</small></span><span class="dnum">${x.ordre}</span></div>`
+          : `<button class="dvign" data-voir="${x.id}" title="Agrandir"><img data-vign="${x.id}" alt="Diapositive ${x.ordre}" ${VIGN.has(x.id) ? `src="${VIGN.get(x.id)}"` : ''}><span class="dnum">${x.ordre}</span>${r ? '<span class="dvote">🗳️ Vote</span>' : ''}</button>`}
         <div class="dpied">${r ? `<b class="dtitre">${esc(nom(r))}</b>` : '<span class="dtitre muted">Diapositive ordinaire</span>'}
           <select data-lier="${x.id}" aria-label="Vote annoncé par la diapositive ${x.ordre}"><option value="">— Aucun vote —</option>${rs.map(o =>
             `<option value="${o.id}" ${x.resolution_id === o.id ? 'selected' : ''}>${esc(nom(o))}</option>`).join('')}</select></div></div>`;
     };
     return `<section class="carte"><h2>Diapositives de vote</h2>
-      <p class="petit muted">En arrivant sur une diapositive de vote, le pupitre propose d’ouvrir ce vote. Après la dernière diapositive, l’application affiche le bilan des votes.</p>
+      <p class="petit muted">En arrivant sur une diapositive de vote, le pupitre propose d’ouvrir ce vote. Après la dernière diapositive, l’application affiche le bilan des votes.
+        Dans le PowerPoint, les repères <b>[VOTE n]</b>, <b>[QUORUM]</b>, <b>[ODJ]</b>, <b>[CHIFFRES]</b>, <b>[CANDIDATS]</b>, <b>[RESULTATS]</b>, <b>[COMMENT VOTER]</b> et <b>[CLOTURE]</b> sont remplacés par des diapositives générées.</p>
       <div class="dpuces">${pts}</div>
       <div class="dgrille">${d.map(carte).join('')}
         <div class="dcarte bilan"><div class="dvign"><span class="dbilan">✔ Bilan des votes<small>généré par l’application</small></span><span class="dnum">fin</span></div>
           <div class="dpied"><span class="dtitre muted">Adoptée ou rejetée, totaux des voix</span></div></div></div></section>`;
   }
+  // Réglages des diapositives générées : chiffres clés, remerciements, page de dons
+  function reglagesGeneres() {
+    const c = D.config;
+    return `<section class="carte"><h2>Diapositives générées : contenu</h2>
+      <div class="grille2"><label class="champ">Titre de la diapositive [CHIFFRES]<input id="g_ct" value="${esc(c.chiffres_titre || 'L’ASSDCA en chiffres')}"></label>
+        <label class="champ">Page de dons (QR code sur [CLOTURE])<input id="g_don" placeholder="https://…" value="${esc(c.lien_don || '')}"></label></div>
+      <label class="champ" style="margin-top:8px">Chiffres clés, un par ligne : <b>valeur | libellé</b> (6 au plus)<textarea id="g_ch" rows="5" placeholder="73 | bénévoles engagés&#10;1 250 | heures de secours">${esc(c.chiffres || '')}</textarea></label>
+      <label class="champ" style="margin-top:8px">Message de remerciement [CLOTURE]<input id="g_mt" value="${esc(c.merci_texte || 'Merci de votre présence et de votre engagement à nos côtés.')}"></label>
+      <div class="ligne" style="margin-top:10px"><button class="btn" id="g_ok">Enregistrer</button></div></section>`;
+  }
+  // Fiches des candidats : photo recadrée et courte présentation
+  let FICHES = null;
+  function candidatsSection() {
+    const noms = [...new Set(D.resolutions.filter(r => r.type === 'election' && !r.essai).flatMap(r => ((r.resultats || {}).options || []).map(o => o.libelle)))];
+    if (!noms.length) return '';
+    const f = n => Object.values(FICHES || {}).find(x => norm(x.nom) === norm(n)) || {};
+    return `<section class="carte"><h2>Candidats : photos et présentations</h2>
+      <p class="petit muted">Affichées sur la diapositive [CANDIDATS], à l’annonce de l’élection et dans le classement en direct. Les photos sont effacées avec les données personnelles après l’AG.</p>
+      ${FICHES === null ? '<p class="petit muted" style="margin-top:8px">Chargement…</p>' : `<div class="cgrille">${noms.map((n, i) => { const x = f(n); return `<div class="ccarte">
+        <label class="cphoto" title="Choisir une photo">${x.photo ? `<img src="${x.photo}" alt="">` : '<span>📷<small>Ajouter une photo</small></span>'}<input type="file" accept="image/*" data-cph="${i}" hidden></label>
+        <b>${esc(n)}</b><textarea data-ctx="${i}" rows="3" maxlength="400" placeholder="Présentation en une ou deux phrases">${esc(x.presentation || '')}</textarea>
+        <div class="ligne"><button class="btn petit" data-cok="${i}">Enregistrer</button>${x.photo ? `<button class="btn clair petit" data-cdel="${i}">Retirer la photo</button>` : ''}</div></div>`; }).join('')}</div>`}</section>`;
+  }
+  async function chargerFiches() { try { FICHES = await S.appel('admin_candidats'); } catch (e) { FICHES = {}; } }
+  // photo : recadrage carré centré, 480 px, JPEG
+  function recadrer(fichier) {
+    return new Promise((ok, ko) => {
+      const im = new Image(), u = URL.createObjectURL(fichier);
+      im.onload = () => { const c = Math.min(im.width, im.height), cv = document.createElement('canvas'); cv.width = cv.height = 480;
+        cv.getContext('2d').drawImage(im, (im.width - c) / 2, (im.height - c) / 2.6, c, c, 0, 0, 480, 480); URL.revokeObjectURL(u);
+        let q = 0.85, d = cv.toDataURL('image/jpeg', q); while (d.length > 380000 && q > 0.4) { q -= 0.1; d = cv.toDataURL('image/jpeg', q); } ok(d); };
+      im.onerror = () => ko(new Error('Image illisible.')); im.src = u;
+    });
+  }
+  function brancherGeneres(c) {
+    const ok = document.getElementById('g_ok');
+    if (ok) ok.onclick = () => act('admin_config', {nouvelle: {chiffres_titre: document.getElementById('g_ct').value.trim(), lien_don: document.getElementById('g_don').value.trim(),
+      chiffres: document.getElementById('g_ch').value, merci_texte: document.getElementById('g_mt').value.trim()}}, 'Contenu enregistré');
+    const noms = [...new Set(D.resolutions.filter(r => r.type === 'election' && !r.essai).flatMap(r => ((r.resultats || {}).options || []).map(o => o.libelle)))];
+    const sauver = async (i, photo) => { await S.faire('admin_candidat', {nom: noms[i], photo, presentation: c.querySelector(`[data-ctx="${i}"]`).value.trim()}, 'Fiche enregistrée'); await chargerFiches(); rendre(true); };
+    c.querySelectorAll('[data-cok]').forEach(b => b.onclick = () => sauver(+b.dataset.cok, null));
+    c.querySelectorAll('[data-cdel]').forEach(b => b.onclick = () => sauver(+b.dataset.cdel, ''));
+    c.querySelectorAll('[data-cph]').forEach(inp => inp.onchange = async () => { if (!inp.files[0]) return; try { sauver(+inp.dataset.cph, await recadrer(inp.files[0])); } catch (e) { S.toast(e.message, true); } });
+    if (FICHES === null && noms.length) chargerFiches().then(() => rendre(true));
+  }
+
   // vignettes gardées en mémoire : la page se redessine toutes les quelques secondes sans tout recharger
   const VIGN = new Map();
   async function chargerVignettes(c) {
@@ -271,6 +323,13 @@
       const cible = document.querySelector(`img[data-vign="${id}"]`); if (cible && VIGN.has(id)) cible.src = VIGN.get(id);
     }
   }
+
+  // Repères du PowerPoint (modèle de l’ancienne application)
+  const RE_VOTE = /\[\s*VOTES?\s+([\d\s,;et]+)\]/i;
+  const RE_AUTO = /\[\s*(QUORUM|ODJ|ORDRE DU JOUR|CHIFFRES|CANDIDATS|R[ÉE]SULTATS|BILAN|COMMENT VOTER|CL[ÔO]TURE|MERCI)\s*\]/i;
+  const genreRepere = t => { const x = norm(t); return x === 'odj' || x === 'ordre du jour' ? 'odj' : /^resultats|^bilan/.test(x) ? 'resultats' : x === 'comment voter' ? 'voter' : /^cloture|^merci/.test(x) ? 'cloture' : x; };
+  const GENRES = {vote: ['🗳️', 'Vote'], quorum: ['👥', 'Quorum en direct'], odj: ['📋', 'Ordre du jour'], chiffres: ['📊', 'Chiffres clés'], candidats: ['🧑‍🤝‍🧑', 'Les candidats'],
+    resultats: ['✅', 'Bilan des votes'], voter: ['📲', 'Comment voter'], cloture: ['🙏', 'Remerciements']};
 
   // Repère la résolution annoncée par une page du PDF : le mot vote / résolution, plus un seul titre ou numéro de résolution.
   const norm = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
@@ -291,17 +350,31 @@
       const m = await import(BASE + 'pdf.min.js'); m.GlobalWorkerOptions.workerSrc = BASE + 'pdf.worker.min.js';
       const doc = await m.getDocument({data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false, useWasm: false, standardFontDataUrl: BASE + 'polices/'}).promise;
       if (!confirm(`Remplacer les diapositives actuelles par les ${doc.numPages} pages de ce PDF ?`)) { pause = false; return; }
-      await S.appel('admin_diapos_vider'); VIGN.clear(); let votes = 0;
+      await S.appel('admin_diapos_vider'); VIGN.clear();
+      let votes = 0, gen = 0, ordre = 0; const alertes = [];
+      const reels = D.resolutions.filter(r => !r.essai).sort((x, y) => x.ordre - y.ordre);
+      const parNumero = k => reels.find(r => r.ordre === k) || reels[k - 1] || null;
       for (let n = 1; n <= doc.numPages; n++) {
         prog.innerHTML = `<div class="barre"><div style="width:${Math.round(n / doc.numPages * 100)}%"></div></div><p class="petit">Diapositive ${n} / ${doc.numPages}…</p>`;
-        const pg = await doc.getPage(n), v0 = pg.getViewport({scale: 1}), k = 1600 / v0.width, v = pg.getViewport({scale: k});
+        const pg = await doc.getPage(n);
+        let texte = ''; try { texte = (await pg.getTextContent()).items.map(x => x.str).join(' '); } catch (e) {}
+        // repères de l’ancienne application : la page est remplacée par une diapositive générée
+        const ma = RE_AUTO.exec(texte), mv = RE_VOTE.exec(texte);
+        if (ma) { await S.appel('admin_diapo_generee', {ordre: ++ordre, genre: genreRepere(ma[1]), rid: null}); gen++; continue; }
+        if (mv) {
+          const nums = [...new Set((mv[1].match(/\d+/g) || []).map(Number))], rs = nums.map(parNumero);
+          if (rs.every(Boolean)) { for (const r of rs) { await S.appel('admin_diapo_generee', {ordre: ++ordre, genre: 'vote', rid: r.id}); votes++; } continue; }
+          alertes.push(`page ${n} : ${mv[0]} ne correspond à aucune résolution, page gardée comme image`);
+        }
+        const v0 = pg.getViewport({scale: 1}), k = 1600 / v0.width, v = pg.getViewport({scale: k});
         const cv = document.createElement('canvas'); cv.width = Math.round(v.width); cv.height = Math.round(v.height);
         await pg.render({canvasContext: cv.getContext('2d'), viewport: v}).promise;
-        const id = await S.appel('admin_diapo_ajouter', {ordre: n, image: cv.toDataURL('image/jpeg', 0.82)});
-        let rid = null; try { rid = resolutionDeLaPage((await pg.getTextContent()).items.map(x => x.str).join(' ')); } catch (e) {}
+        const id = await S.appel('admin_diapo_ajouter', {ordre: ++ordre, image: cv.toDataURL('image/jpeg', 0.82)});
+        const rid = mv ? null : resolutionDeLaPage(texte);
         if (rid && id) { await S.appel('admin_diapo_lier', {i: id, rid}); votes++; }
       }
-      prog.innerHTML = `<div class="alerte ok">${doc.numPages} diapositive(s) chargée(s), dont ${votes} diapositive(s) de vote repérée(s). Vérifiez-les ci-dessous.</div>`;
+      prog.innerHTML = `<div class="alerte ok">${doc.numPages} page(s) lue(s) : ${ordre} diapositive(s), dont ${votes} vote(s) et ${gen} diapositive(s) générée(s). Vérifiez-les ci-dessous.</div>`
+        + alertes.map(a => `<div class="alerte ko petit" style="margin-top:6px">${esc(a)}</div>`).join('');
     } catch (e) { prog.innerHTML = `<div class="alerte ko">${esc(e.message)}</div>`; }
     pause = false; await charger();
   }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://akhbpmcutcbuaaixcttr.supabase.co https://login.microsoftonline.com https://graph.microsoft.com; frame-src https://login.microsoftonline.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <title>Écran – AG ASSDCA</title><link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="fonts.css?v=33.7">
+<link rel="stylesheet" href="fonts.css?v=34">
 <style>
 :root{--marine:#1C1C68;--fond:#F1F4F4;--vert:#1E9E63;--vert-clair:#E3F6EC;--orange:#D9822B;--gris:#5A5A7A;--trait:#DDE1EA}
 html,body{margin:0;height:100%;background:var(--fond);color:var(--marine);font-family:'Open Sans',sans-serif;overflow:hidden}
@@ -35,7 +35,7 @@ h2{font-family:Montserrat,sans-serif;font-weight:700;font-size:4vh;margin:1vh 0;
 .l .c{width:9vw;text-align:right;font-family:Montserrat,sans-serif;font-weight:800;font-variant-numeric:tabular-nums}
 .elu{color:var(--vert)}.rej{color:#C8443A}
 .l.elu .b div{background:var(--vert)}
-.pastille{align-self:flex-start;display:inline-flex;align-items:center;gap:1vh;background:#fff;border-radius:4vh;padding:1.2vh 2.4vh;font-family:Montserrat,sans-serif;font-weight:700;font-size:3vh;box-shadow:0 .6vh 2vh rgba(28,28,104,.08);margin-top:4vh}
+.pastille{align-self:flex-start;display:inline-block;background:#fff;border-radius:4vh;padding:1.2vh 2.4vh;font-family:Montserrat,sans-serif;font-weight:700;font-size:3vh;box-shadow:0 .6vh 2vh rgba(28,28,104,.08);margin-top:4vh}
 .pastille.ok{background:var(--vert-clair);color:#14613A}
 .bilan{margin-top:3vh;display:flex;flex-direction:column;gap:1.6vh;width:100%}
 .bl{display:grid;grid-template-columns:1fr auto;grid-template-areas:"t d" "c d";gap:.4vh 3vh;align-items:center;background:#fff;border-radius:1.6vh;padding:1.8vh 2.6vh;box-shadow:0 .6vh 2vh rgba(28,28,104,.07);border-left:.8vh solid var(--marine)}
@@ -76,12 +76,68 @@ img.diapo{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;backg
 .picone i{display:block;width:3.4vh;height:8vh;border-radius:1vh;background:var(--orange)}
 .plabel{font-family:Montserrat,sans-serif;font-weight:700;font-size:2.6vh;color:var(--gris);margin:5vh 0 1vh;text-transform:uppercase;letter-spacing:.14em}
 .pausev .gros{font-size:14vh}
+.v.entree{animation:entree .75s cubic-bezier(.2,.8,.2,1) both}
+img.diapo.entree{animation:fondu .6s ease both}
+@keyframes entree{from{opacity:0;transform:translateY(2.5vh);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes fondu{from{opacity:0;filter:blur(8px)}to{opacity:1;filter:none}}
+@keyframes monte{from{opacity:0;transform:translateY(3vh) scale(.97)}to{opacity:1;transform:none}}
+.v.entree [style*="--i"]{animation:monte .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.25s + var(--i) * .12s)}
+@media (prefers-reduced-motion:reduce){.v.entree,.v.entree [style*="--i"],img.diapo.entree{animation:none}}
+/* portraits des candidats */
+.portrait{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22vh;height:22vh;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#34347E,var(--marine));box-shadow:0 0 0 .8vh #fff,0 1.6vh 4vh rgba(28,28,104,.18)}
+.portrait img{width:100%;height:100%;object-fit:cover}.portrait i{font:800 7vh Montserrat,sans-serif;color:#fff;font-style:normal}
+.portrait.mini{width:5vh;height:5vh;box-shadow:0 0 0 .3vh #fff;margin-right:1vw}.portrait.mini i{font-size:2vh}
+.galerie{display:grid;grid-template-columns:repeat(auto-fit,minmax(24vh,1fr));gap:4vh 3vw;margin-top:4vh;justify-items:center}
+.galerie.n7,.galerie.n8,.galerie.n9,.galerie.n10,.galerie.n11,.galerie.n12{grid-template-columns:repeat(auto-fit,minmax(19vh,1fr))}
+.galerie.n7 .portrait,.galerie.n8 .portrait,.galerie.n9 .portrait,.galerie.n10 .portrait,.galerie.n11 .portrait,.galerie.n12 .portrait{width:15vh;height:15vh}
+.galerie figure{margin:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2vh;max-width:32vh}
+.galerie figcaption b{display:block;font:700 2.8vh Montserrat,sans-serif;color:var(--marine)}.galerie figcaption span{display:block;font-size:2vh;color:var(--gris);margin-top:.6vh;line-height:1.35}
+.galerie.mini{margin-top:2vh;gap:2vh 2vw}.galerie.mini .portrait{width:13vh;height:13vh}.galerie.mini figcaption span{display:none}
+.desc{font-size:3vh;color:#34347E;max-width:120vh;line-height:1.4;margin:1vh 0 1vh}
+/* ordre du jour */
+.odj{list-style:none;padding:0;margin:3vh 0 0;display:flex;flex-direction:column;gap:1.4vh;max-width:130vh}
+.odj li{display:flex;align-items:center;gap:2vh;background:#fff;border-radius:1.6vh;padding:1.6vh 2.4vh;font:600 3vh Montserrat,sans-serif;box-shadow:0 .5vh 1.6vh rgba(28,28,104,.06)}
+.odj .num{flex:none;width:5vh;height:5vh;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--fond);color:var(--marine);font-weight:800}
+.odj li.fait{color:var(--gris)}.odj li.fait .num{background:var(--vert);color:#fff}
+.odj li.cours{box-shadow:inset .8vh 0 0 var(--orange),0 1vh 3vh rgba(217,130,43,.18);transform:scale(1.02)}.odj li.cours .num{background:var(--orange);color:#fff}
+.odj em{margin-left:auto;font-style:normal;font-size:2.2vh;color:var(--orange);text-transform:uppercase;letter-spacing:.1em}
+/* chiffres clés, comment voter */
+.chiffres,.etapes{display:grid;grid-template-columns:repeat(3,1fr);gap:3vh 2vw;margin-top:4vh}
+.chiffres.n1{grid-template-columns:1fr}.chiffres.n2,.chiffres.n4{grid-template-columns:repeat(2,1fr)}
+.chiffres .case b{font-size:11vh}.cpt{font-variant-numeric:tabular-nums}
+.etapes .case{font-size:2.6vh;line-height:1.4}.etapes .case b{font-size:3.4vh;margin:2vh 0 1vh}.eic{font-size:7vh}
+/* remerciements */
+.cloture{display:grid;grid-template-columns:1.4fr .8fr;gap:6vw;align-items:center}
+.merci{font-size:16vh!important;margin:1vh 0 2vh!important;background:linear-gradient(90deg,var(--marine),#3E8E9E);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+.don{background:#fff;border-radius:3vh;padding:4vh;display:flex;flex-direction:column;align-items:center;text-align:center;gap:1.4vh;box-shadow:0 2vh 5vh rgba(28,28,104,.12)}
+.don img{width:30vh;height:30vh}.don b{font:800 3vh Montserrat,sans-serif}.don span{font-size:2.2vh;color:var(--gris)}
+/* compte à rebours */
+.rebours{display:grid;grid-template-columns:auto 1fr;gap:7vw;align-items:center}
+.rring{position:relative;width:62vh;height:62vh}.rring svg{width:100%;height:100%}
+.rfond{fill:#fff;stroke:var(--trait);stroke-width:5}.rarc{fill:none;stroke:var(--marine);stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset 1s linear,stroke .5s}.rarc.fin{stroke:var(--orange)}
+.rtxt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.rtxt small{font:700 2.2vh Montserrat,sans-serif;color:var(--gris);text-transform:uppercase;letter-spacing:.12em}
+.rtxt p{font:800 13vh/1 Montserrat,sans-serif;color:var(--marine);margin:2vh 0;font-variant-numeric:tabular-nums}.rtxt p.court{font-size:8vh}
+.rcases{display:grid;grid-template-columns:1fr 1fr;gap:2vw;margin-top:2vh}.rcases .case b{font-size:8vh}
+.rqr{display:flex;align-items:center;gap:2vw;margin-top:4vh;background:#fff;border-radius:2vh;padding:2vh;box-shadow:0 1vh 3vh rgba(28,28,104,.08)}
+.rqr img{width:18vh;height:18vh}.rqr span{font-size:2.4vh;color:var(--gris);line-height:1.4}.rqr b{display:block;font:800 3vh Montserrat,sans-serif;color:var(--marine)}
+/* résultat en anneau */
+.resultat{display:grid;grid-template-columns:auto 1fr;gap:5vw;align-items:center;margin-top:2vh}
+.anneau{width:46vh;height:46vh}.anneau .arc{animation:trace 1.4s cubic-bezier(.3,.8,.3,1) both}
+@keyframes trace{from{stroke-dasharray:0 999}}
+.at1{font:800 15px Montserrat,sans-serif;fill:var(--marine)}.at2{font:600 6px 'Open Sans',sans-serif;fill:var(--gris);text-transform:uppercase}
+.legende{display:flex;align-items:center;gap:1.6vh;font:600 3.4vh Montserrat,sans-serif;margin:1.2vh 0}.legende i{width:2.6vh;height:2.6vh;border-radius:.6vh}.legende b{margin-left:1vh}
+/* message de la télécommande */
+#bulle{position:fixed;left:2vw;bottom:2.4vh;z-index:6;background:rgba(28,28,104,.9);color:#fff;padding:1.2vh 2vh;border-radius:1.2vh;font:600 2vh 'Open Sans',sans-serif;opacity:0;transition:opacity .4s;pointer-events:none}
+#bulle.ko{background:#C8443A}
+.odj.serre{gap:1vh;margin-top:2vh}.odj.serre li{font-size:2.5vh;padding:1vh 2vh}.odj.serre .num{width:4vh;height:4vh}
+.bilan.deux{display:grid;grid-template-columns:1fr 1fr;gap:1.4vh 1.6vw}.bilan.deux .bl{padding:1.3vh 2vh}.bilan.deux .bl .t{font-size:2.5vh}.bilan.deux .bl .c{font-size:2vh}.bilan.deux .bl .d{font-size:2.3vh;padding:.8vh 1.4vh}
 </style>
 </head>
 <body>
 <div id="e"><div class="v"><p class="k">Connexion…</p></div></div>
 <button id="plein">Plein écran</button>
-<script src="config.js?v=33.7"></script><script src="js/maj.js?v=33.7"></script>
-<script src="js/api.js?v=33.7"></script><script src="js/resultats.js?v=33.7"></script><script src="js/ecran.js?v=33.7"></script>
+<script src="config.js?v=34"></script><script src="js/maj.js?v=34"></script>
+<script src="vendor/qrcode.js"></script><script src="js/api.js?v=34"></script><script src="js/resultats.js?v=34"></script><script src="js/ecran.js?v=34"></script>
 </body>
 </html>
