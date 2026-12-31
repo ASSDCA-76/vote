@@ -44,7 +44,8 @@
     haut = haut.replace('<section class="rebours">', '<section class="rebours">' + diapos);
     $page.innerHTML = haut + `<div class="grille">
       ${membre ? '' : `<div class="carte encadre petit">Cette page est la page générale de l’assemblée. Pour retrouver votre page personnelle, scannez le QR code de votre convocation.</div>`}
-      <section class="carte"><h2>Le rendez-vous</h2>
+      <div class="cartes">
+      <section class="carte c-rdv"><img class="photo-lieu" src="img/lieux/casino.webp" alt="Le Grand Casino de Dieppe" hidden><h2>Le rendez-vous</h2>
         <p><b>${esc(fmtDate(d))}</b> à <b>${esc(fmtHeure(d))}</b> · accueil à partir de ${esc(c.accueil)}</p>
         <p>${esc(c.lieu)}<br><span class="muted">${esc(c.adresse)}</span></p>
         <div class="ligne" style="margin-top:12px">
@@ -62,15 +63,17 @@
           <div class="etape"><i>4</i><p><b>Pendant l’assemblée :</b> chaque vote s’ouvre sur votre écran. Vous choisissez, vous confirmez, c’est enregistré.</p></div>
         </div>
         <p class="petit muted" style="margin-top:10px">Pas de smartphone ? Un bulletin papier vous sera remis à l’accueil.</p></section>
-      ${/^https:\/\//.test(c.diner_lien || '') ? `<section class="carte"><h2>Dîner de l’assemblée générale</h2>
+      ${/^https:\/\//.test(c.diner_lien || '') ? `<section class="carte c-diner"><img class="photo-lieu" src="img/lieux/salle-ango.webp" alt="La salle Ango du Grand Casino de Dieppe" hidden><h2>Dîner de l’assemblée générale</h2>
         <p>À l’issue de l’assemblée, un dîner réunira les adhérents qui le souhaitent. <b>Participation : ${esc(c.diner_prix)} par personne</b>, à régler en ligne au plus tard le <b>${esc(c.diner_limite)}</b>.</p>
         ${menu.length ? `<div class="menu">${menu.map((x, i) => `<p><b>${lab[i] || ''}</b><br>${esc(x)}</p>`).join('')}</div>` : ''}
         <a class="btn vert large" href="${esc(c.diner_lien)}" target="_blank" rel="noopener">Payer mon repas</a></section>` : ''}
       <section class="carte"><h2>Vous ne pourrez pas venir ?</h2>
         <p>Vous pouvez donner pouvoir à un autre membre (2 pouvoirs maximum par membre, article 11 des statuts). Remplissez le formulaire de pouvoir : votre mandataire le présentera à l’accueil.</p>
         <div class="ligne" style="margin-top:12px"><a class="btn clair" href="convocation.pdf" target="_blank" rel="noopener">📄 Convocation et formulaire de pouvoir</a></div></section>
+      </div>
       <p class="pied">Données personnelles : utilisées uniquement pour l’émargement, le vote et le procès-verbal de l’assemblée, puis effacées après archivage.<br>ASSDCA · 8 rue Léon Rogé, 76200 Dieppe</p></div>`;
 
+    document.querySelectorAll('.photo-lieu').forEach(i => { i.onload = () => { i.hidden = false; }; if (i.complete && i.naturalWidth) i.hidden = false; });
     clearInterval(window.__diapos);
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       let n = 0; const l = document.querySelectorAll('.vitrine-logos figure');
