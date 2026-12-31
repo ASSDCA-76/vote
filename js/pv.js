@@ -26,7 +26,7 @@
     }).join('');
     const quest = P.questions.length ? P.questions.map(x => `<p><b>${esc(x.auteur || 'Question de la salle')}</b>${x.theme ? ' (' + esc(x.theme) + ')' : ''} : ${esc(x.texte)}<br><i>Réponse :</i> ${esc(x.reponse || '—')}</p>`).join('') : '<p>Aucune question n’a été posée.</p>';
     const emarg = P.membres.map(m => `<tr><td>${esc(m.nom)} ${esc(m.prenom)}</td><td>${m.present ? (m.sans_telephone ? 'Présent (bulletins papier)' : 'Présent') : 'Représenté par ' + esc(m.mandataire || '?')}</td>
-      <td>${m.signature ? `<img src="${m.signature}" alt="signature">` : m.present && m.sans_telephone ? 'signature sur papier' : ''}</td><td>${fmtH(m.signe_le)}</td></tr>`).join('');
+      <td>${/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(m.signature || '') ? `<img src="${esc(m.signature)}" alt="signature">` : m.present && m.sans_telephone ? 'signature sur papier' : ''}</td><td>${fmtH(m.signe_le)}</td></tr>`).join('');
 
     $page.innerHTML = `<div class="outils carte pasimp"><h2>Compléter avant d’imprimer</h2>
         <div class="grille2" style="margin-top:8px"><label class="champ">Président de séance<input data-k="president" value="${v('president') || 'Morgan JOVELIN, Président'}"></label><label class="champ">Secrétaire de séance<input data-k="secretaire" value="${v('secretaire')}"></label>

@@ -22,7 +22,7 @@
     document.getElementById('sortir').hidden = true;
     let etat = {initialise: true}; try { etat = await rpc('admin_etat'); } catch (e) { info = e.message; }
     $page.innerHTML = `<section class="carte" style="max-width:440px;margin:30px auto"><h2>${etat.initialise ? 'Connexion' : 'Première connexion'}</h2>
-      <p class="muted petit" style="margin-bottom:12px">${etat.initialise ? 'Mot de passe de l’administration du vote.' : 'Choisissez le mot de passe de l’administration (10 caractères minimum). Notez-le : il n’est pas récupérable.'}</p>
+      <p class="muted petit" style="margin-bottom:12px">${etat.initialise ? 'Mot de passe de l’administration du vote.' : 'Choisissez le mot de passe de l’administration (14 caractères minimum). Notez-le : il n’est pas récupérable.'}</p>
       ${info ? `<p class="alerte ko" style="margin-bottom:10px">${esc(info)}</p>` : ''}
       <form id="f"><label class="champ">Mot de passe<input id="mdp" type="password" autocomplete="${etat.initialise ? 'current-password' : 'new-password'}" required></label>
       ${etat.initialise ? '' : '<label class="champ" style="margin-top:10px">Confirmer<input id="mdp2" type="password" autocomplete="new-password" required></label>'}
@@ -87,7 +87,7 @@
   function vueMembres() {
     $c().innerHTML = `<section class="carte"><h2>Importer la liste AssoConnect</h2>
       <p class="petit muted">Exportez vos adhérents depuis AssoConnect (Excel ou CSV), puis choisissez le fichier. Les adhérents déjà présents gardent leur QR code.</p>
-      <div class="ligne" style="margin-top:10px"><input type="file" id="fic" accept=".csv,.xlsx,.xls,text/csv"></div><div id="previsu"></div></section>
+      <div class="ligne" style="margin-top:10px"><input type="file" id="fic" accept=".csv,.xlsx,text/csv"></div><div id="previsu"></div></section>
       <section class="carte"><div class="ligne" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Adhérents (${actifs().length})</h2>
         <div class="ligne"><input id="cherche" placeholder="Rechercher…" style="border:1px solid #D0D5DD;border-radius:10px;padding:8px 10px"><button class="btn petit" id="ajout">+ Ajouter</button></div></div>
         <div style="overflow-x:auto"><table class="liste"><thead><tr><th>Nom</th><th>E-mail</th><th>Convocation</th><th>Page</th><th></th></tr></thead><tbody id="tb"></tbody></table></div></section>`;
@@ -153,8 +153,8 @@
         let txt = new TextDecoder('utf-8').decode(buf); if (txt.includes('\uFFFD')) txt = new TextDecoder('windows-1252').decode(buf);
         lignes = lireCsv(txt.replace(/^\uFEFF/, ''));
       } else {
-        const wb = XLSX.read(await f.arrayBuffer(), {type: 'array'});
-        lignes = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header: 1, defval: '', raw: false});
+        if (!/\.xlsx$/i.test(f.name)) throw new Error('Enregistrez le fichier au format .xlsx ou .csv.');
+        lignes = await window.LIRE_XLSX(await f.arrayBuffer());
       }
     } catch (e) { return message('Fichier illisible : ' + e.message, true); }
     const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
@@ -302,8 +302,8 @@
       h1{font:800 15pt Montserrat,Arial;color:#1C1C68;margin:6px 0 12px}h2{font:700 11pt Montserrat,Arial;color:#1C1C68;margin:12px 0 4px}ol{margin:0;padding-left:20px}
       .qr{display:flex;gap:14px;align-items:center;background:#F1F4F4;border-left:5px solid #1C1C68;padding:10px;margin:12px 0;border-radius:6px}.qr img{width:34mm;height:34mm}
       .sig{text-align:right;margin-top:16px}.rgpd{font-size:8pt;color:#5A5A7A;margin-top:14px}</style></head><body>${feuilles}
-      <script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);
-    w.document.close();
+      </body></html>`);
+    w.document.close(); w.focus(); setTimeout(() => w.print(), 800);
   }
 
   // ---------------------------------------------------------------- rappels
@@ -367,7 +367,7 @@
       <h2 style="margin-top:18px">Envoi des e-mails</h2>
       <label class="champ">Adresse d’envoi<input name="expediteur" type="email" value="${esc(c.expediteur || '')}"></label>
       <p style="margin-top:14px"><button class="btn">Enregistrer</button></p></form>
-      <form class="carte" id="fp"><h2>Mot de passe de l’administration</h2><div class="grille2"><label class="champ">Actuel<input type="password" name="a" autocomplete="current-password" required></label><label class="champ">Nouveau (10 caractères minimum)<input type="password" name="n" autocomplete="new-password" required></label></div>
+      <form class="carte" id="fp"><h2>Mot de passe de l’administration</h2><div class="grille2"><label class="champ">Actuel<input type="password" name="a" autocomplete="current-password" required></label><label class="champ">Nouveau (14 caractères minimum)<input type="password" name="n" autocomplete="new-password" required></label></div>
       <p style="margin-top:12px"><button class="btn clair">Changer le mot de passe</button></p></form>`;
     const f = document.getElementById('fr');
     f.onsubmit = async ev => {

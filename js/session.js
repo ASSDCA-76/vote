@@ -28,8 +28,15 @@
   async function faire(fn, args, ok) {
     try { const r = await appel(fn, args); if (ok) toast(ok); return r == null ? true : r; } catch (e) { toast(e.message, true); }
   }
+  async function sortir() { await rpc('admin_deconnexion', {tok}).catch(() => {}); localStorage.removeItem('ag_admin'); tok = null; location.reload(); }
+  function boutonSortie() {
+    const zone = document.querySelector('.bandeau .ligne') || document.querySelector('.bandeau'); if (!zone || document.getElementById('sortir-eq')) return;
+    const b = document.createElement('button'); b.id = 'sortir-eq'; b.className = 'btn clair petit pasimp'; b.textContent = 'Se déconnecter'; b.onclick = sortir;
+    if (!zone.classList.contains('ligne')) b.style.marginLeft = 'auto';
+    zone.appendChild(b);
+  }
   window.SESSION = {
-    exiger(cible, suite) { if (tok) suite(); else connexion(cible, suite); },
+    exiger(cible, suite) { if (tok) { boutonSortie(); suite(); } else connexion(cible, () => { boutonSortie(); suite(); }); },
     appel, faire, toast, jeton: () => tok
   };
 })();

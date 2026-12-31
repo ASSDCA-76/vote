@@ -16,7 +16,7 @@
     const v = (E.vue || {}).vue || 'diapo', r = E.resolution, q = E.quorum;
     if (v === 'diapo') {
       if (!E.diapo) return vue(`<p class="k">Assemblée générale</p><h1>${esc(E.titre)}</h1><h2>${esc(E.lieu)}</h2>`, E);
-      return `<img class="diapo" id="dimg" alt="" src="${E.diapo === diapoId ? diapoSrc : ''}">`;
+      return `<img class="diapo" id="dimg" alt="" src="${E.diapo === diapoId ? esc(diapoSrc) : ''}">`;
     }
     if (v === 'titre') return vue(`<p class="k">Association de Sauvetage et de Secourisme Dieppe Côte d’Albâtre</p><h1>${esc(E.titre)}</h1><h2>${esc(E.lieu)}</h2><p class="k" style="margin-top:4vh;color:#F2A65A">Secourir · Aider · Protéger</p>`, E);
     if (v === 'rebours') {
@@ -58,7 +58,7 @@
   async function tour() {
     try {
       const E = await rpc('ecran_etat', {k: cle});
-      if (E.diapo && E.diapo !== diapoId) { const src = await rpc('ecran_diapo', {k: cle, i: E.diapo}); diapoId = E.diapo; diapoSrc = src || ''; dernier = ''; }
+      if (E.diapo && E.diapo !== diapoId) { const src = await rpc('ecran_diapo', {k: cle, i: E.diapo}); diapoId = E.diapo; diapoSrc = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(src || '') ? src : ''; dernier = ''; }
       const k = JSON.stringify(E);
       if (k !== dernier) { dernier = k; $e.innerHTML = rendre(E); }
     } catch (e) {

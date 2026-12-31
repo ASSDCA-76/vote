@@ -7,7 +7,7 @@
 
   function squelette() {
     $page.innerHTML = `<section class="carte"><div class="chiffres" id="chiffres"></div><div class="ligne" style="margin-top:12px" id="emarg"></div></section>
-      <section class="carte"><h2>Arrivées signalées</h2><p class="petit muted">L’adhérent a scanné le QR code de l’entrée : vérifiez son nom et confirmez.</p><div id="arrivees" class="liste-grande"></div></section>
+      <section class="carte"><h2>Arrivées signalées</h2><p class="petit muted">L’adhérent a scanné le QR code de l’entrée. <b>Confirmez uniquement la personne qui se trouve devant vous</b> et qui donne son nom.</p><div id="arrivees" class="liste-grande"></div></section>
       <section class="carte"><h2>Téléphone sans QR personnel</h2><p class="petit muted">L’adhérent affiche un code à 4 chiffres : saisissez-le, puis choisissez son nom.</p>
         <div class="ligne" style="margin-top:8px"><input id="code" inputmode="numeric" maxlength="4" placeholder="Code" style="width:110px;font-size:22px;letter-spacing:.2em;border:1px solid #D0D5DD;border-radius:10px;padding:8px">
         <select id="pourcode" style="flex:1;min-width:200px;border:1px solid #D0D5DD;border-radius:10px;padding:10px"></select><button class="btn" id="lier">Relier et émarger</button></div>
@@ -39,7 +39,7 @@
       if (await S.faire('admin_emargement', {clore}, clore ? 'Émargement clôturé' : 'Émargement rouvert')) charger();
     };
     const arr = D.membres.filter(m => m.demande && !m.present);
-    document.getElementById('arrivees').innerHTML = arr.length ? arr.map(m => `<div class="ligne-m"><b style="flex:1">${esc(nom(m))}</b>
+    document.getElementById('arrivees').innerHTML = arr.length ? arr.map(m => `<div class="ligne-m"><b style="flex:1">${esc(nom(m))} <span class="petit muted">signalé à ${new Date(m.demande).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'})}</span></b>
       <button class="btn vert" data-ok="${m.id}">✔ Confirmer la présence</button></div>`).join('') : '<p class="muted petit">Aucune arrivée en attente.</p>';
     document.querySelectorAll('[data-ok]').forEach(b => b.onclick = async () => { b.disabled = true; if (await S.faire('admin_valider_arrivee', {i: +b.dataset.ok, sans_tel: false})) charger(); });
     const sel = document.getElementById('pourcode'), v = sel.value;
@@ -81,8 +81,8 @@
       <img src="logo.png" style="width:30mm"><h1>Bienvenue à l’assemblée générale</h1><p><b>Scannez ce QR code avec votre téléphone</b></p>
       <img class="qr" src="${qrPng(lien, 900)}"><ol><li>L’accueil confirme votre présence.</li><li>Vous signez sur votre téléphone.</li><li>Gardez la page ouverte : vos votes s’y afficheront.</li></ol>
       <p style="font-size:12pt;margin-top:8mm">Pas de smartphone ? Présentez-vous à l’accueil : des bulletins papier vous seront remis.</p>
-      <script>window.onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`);
-    w.document.close();
+      </body></html>`);
+    w.document.close(); w.focus(); setTimeout(() => w.print(), 800);
   }
 
   async function charger() { try { D = await S.appel('admin_seance'); if (!document.getElementById('chiffres')) squelette(); rendre(); } catch (e) {} }

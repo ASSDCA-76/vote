@@ -25,7 +25,7 @@
     const c = D.config, vue = (c.ecran || {}).vue, d = D.diapos, i = d.findIndex(x => x.id === c.diapo);
     document.getElementById('num').textContent = d.length ? `Diapositive ${i + 1} / ${d.length}${vue !== 'diapo' ? ' · écran sur « ' + vue + ' »' : ''}` : 'Aucune diapositive';
     document.getElementById('apercu').style.visibility = c.diapo ? 'visible' : 'hidden';
-    if (c.diapo && c.diapo !== imageId) { imageId = c.diapo; try { document.getElementById('apercu').src = await S.appel('admin_diapo_image', {i: c.diapo}); } catch (e) {} }
+    if (c.diapo && c.diapo !== imageId) { imageId = c.diapo; try { const im = await S.appel('admin_diapo_image', {i: c.diapo}); if (/^data:image\/(jpeg|png);base64,/.test(im || '')) document.getElementById('apercu').src = im; } catch (e) {} }
     document.getElementById('vues').innerHTML = [['diapo', 'Diapositives'], ['quorum', 'Quorum'], ['bilan', 'Bilan'], ['rebours', 'Compte à rebours']]
       .map(([k, l]) => `<button class="btn ${vue === k ? '' : 'clair'} petit" data-vue="${k}">${l}</button>`).join('');
     document.querySelectorAll('[data-vue]').forEach(b => b.onclick = () => act('admin_ecran', {vue: {vue: b.dataset.vue}}));

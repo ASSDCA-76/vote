@@ -21,7 +21,7 @@ et, le jour de l'assemblée, émargement et votes depuis le téléphone.
 
 ## Installation
 
-1. Supabase : créer le projet (région Europe), coller `supabase/01_installation.sql` puis `supabase/02_jour_j.sql` dans le SQL Editor et les exécuter.
+1. Supabase : créer le projet (région Europe), coller `supabase/01_installation.sql`, `supabase/02_jour_j.sql` puis `supabase/03_securite.sql` dans le SQL Editor et les exécuter.
 2. Renseigner `supabaseUrl` et `supabaseKey` (clé publishable) dans `config.js`.
 3. Microsoft Entra : inscription d'application « Vote AG ASSDCA » (application monopage,
    adresse de retour `https://assdca-76.github.io/vote/admin.html`, autorisation déléguée `Mail.Send.Shared`),

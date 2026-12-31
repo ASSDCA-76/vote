@@ -55,7 +55,7 @@
           <div class="etape"><i>4</i><p><b>Pendant l’assemblée :</b> chaque vote s’ouvre sur votre écran. Vous choisissez, vous confirmez, c’est enregistré.</p></div>
         </div>
         <p class="petit muted" style="margin-top:10px">Pas de smartphone ? Un bulletin papier vous sera remis à l’accueil.</p></section>
-      ${c.diner_lien ? `<section class="carte"><h2>Dîner de l’assemblée générale</h2>
+      ${/^https:\/\//.test(c.diner_lien || '') ? `<section class="carte"><h2>Dîner de l’assemblée générale</h2>
         <p>À l’issue de l’assemblée, un dîner réunira les adhérents qui le souhaitent. <b>Participation : ${esc(c.diner_prix)} par personne</b>, à régler en ligne au plus tard le <b>${esc(c.diner_limite)}</b>.</p>
         ${menu.length ? `<div class="menu">${menu.map((x, i) => `<p><b>${lab[i] || ''}</b><br>${esc(x)}</p>`).join('')}</div>` : ''}
         <a class="btn vert large" href="${esc(c.diner_lien)}" target="_blank" rel="noopener">Payer mon repas</a></section>` : ''}
@@ -93,7 +93,8 @@
         try { const x = await rpc('config_publique'); if (['accueil', 'seance'].includes(x.etat)) { clearInterval(window.__veille); clearInterval(window.__rebours); window.DIRECT.demarrer(jeton, false); } } catch (e) {}
       }, 60000);
     } catch (e) {
-      $page.innerHTML = `<div class="carte"><h2>Page momentanément indisponible</h2><p class="muted">${esc(e.message)}</p><p style="margin-top:10px"><button class="btn" onclick="location.reload()">Réessayer</button></p></div>`;
+      $page.innerHTML = `<div class="carte"><h2>Page momentanément indisponible</h2><p class="muted">${esc(e.message)}</p><p style="margin-top:10px"><button class="btn" id="reessayer">Réessayer</button></p></div>`;
+      document.getElementById('reessayer').onclick = () => location.reload();
     }
   }
   demarrer();

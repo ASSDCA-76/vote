@@ -99,7 +99,7 @@ Données personnelles : utilisées uniquement pour l’émargement, le vote et l
 ${c.candidatures ? `<p style="font-size:14px">Les candidatures au conseil d’administration sont à adresser par courrier au Président, au plus tard le <b>${esc(c.candidatures)}</b>.</p>` : ''}
 ${blocQr(lien, 'Votre QR code personnel', 'Scannez-le dès maintenant : vous retrouverez le compte à rebours, toutes les informations pratiques et, le jour de l’assemblée, vos votes. <b>Gardez cet e-mail.</b>')}
 <p><b style="color:${N}">Un vote électronique.</b> Le jour J, tous les votes se feront depuis votre smartphone. À votre arrivée, scannez le QR code affiché à l’entrée : l’accueil confirme votre présence et vous signez sur votre téléphone. Pensez à le charger. Sans smartphone, un bulletin papier vous sera remis.</p>
-${c.diner_lien ? `<p><b style="color:${N}">Dîner de l’assemblée générale.</b> À l’issue de l’assemblée, un dîner réunira les adhérents qui le souhaitent. Participation : <b>${esc(c.diner_prix)} par personne</b>, à régler en ligne au plus tard le <b>${esc(c.diner_limite)}</b>.</p>
+${/^https:\/\//.test(c.diner_lien || '') ? `<p><b style="color:${N}">Dîner de l’assemblée générale.</b> À l’issue de l’assemblée, un dîner réunira les adhérents qui le souhaitent. Participation : <b>${esc(c.diner_prix)} par personne</b>, à régler en ligne au plus tard le <b>${esc(c.diner_limite)}</b>.</p>
 <p style="margin:4px 0 4px 0;padding-left:12px;border-left:3px solid #7FD6A5;font-size:14px">${(c.diner_menu || []).map((x, i) => `<b>${lab[i] || ''} :</b> <i>${esc(x)}</i>`).join('<br>')}</p>
 <p><a href="${esc(c.diner_lien)}" style="display:inline-block;background:#7FD6A5;color:${N};text-decoration:none;font-weight:700;padding:10px 16px;border-radius:8px">Payer mon repas</a></p>` : ''}
 <p>Si vous ne pouvez pas être présent, vous pouvez donner pouvoir à un autre membre, dans la limite de 2 pouvoirs (article 11 des statuts) : le formulaire est joint à cet e-mail. Votre mandataire le présentera à l’accueil.</p>
@@ -112,7 +112,7 @@ ${c.diner_lien ? `<p><b style="color:${N}">Dîner de l’assemblée générale.<
     const lien = lienMembre(m.jeton);
     const corps = esc(texte).replace(/\n/g, '<br>');
     return {sujet, html: cadre(`<p>Bonjour ${esc(m.prenom || '')} ${esc(m.nom)},</p><p>${corps}</p>
-${c.diner_lien && /repas|dîner|diner/i.test(texte) ? `<p><a href="${esc(c.diner_lien)}" style="display:inline-block;background:#7FD6A5;color:${N};text-decoration:none;font-weight:700;padding:10px 16px;border-radius:8px">Payer mon repas</a></p>` : ''}
+${/^https:\/\//.test(c.diner_lien || '') && /repas|dîner|diner/i.test(texte) ? `<p><a href="${esc(c.diner_lien)}" style="display:inline-block;background:#7FD6A5;color:${N};text-decoration:none;font-weight:700;padding:10px 16px;border-radius:8px">Payer mon repas</a></p>` : ''}
 ${blocQr(lien, 'Votre QR code personnel', 'Toutes les informations de l’assemblée et, le jour J, vos votes.')}
 <p style="margin-top:18px"><b>Morgan JOVELIN</b><br>Président de l’ASSDCA</p>`)};
   }
