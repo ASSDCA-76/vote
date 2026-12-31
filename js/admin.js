@@ -6,13 +6,13 @@
   document.getElementById('ver').textContent = C.version || '';
   if (DEMO) document.getElementById('demo').hidden = false;
 
-  let tok = sessionStorage.getItem('ag_admin'), config = null, membres = [], onglet = 'bord', occupe = false;
+  let tok = localStorage.getItem('ag_admin'), config = null, membres = [], onglet = 'bord', occupe = false;
   const fmt = iso => iso ? new Date(iso).toLocaleString('fr-FR', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'}) : '';
   const pause = ms => new Promise(r => setTimeout(r, ms));
 
   async function appel(fn, args) {
     try { return await rpc(fn, Object.assign({tok}, args || {})); }
-    catch (e) { if (e.code === '28000') { sessionStorage.removeItem('ag_admin'); tok = null; ecranConnexion(e.message); } throw e; }
+    catch (e) { if (e.code === '28000') { localStorage.removeItem('ag_admin'); tok = null; ecranConnexion(e.message); } throw e; }
   }
   function message(t, ko) { const d = document.createElement('div'); d.className = 'alerte ' + (ko ? 'ko' : 'ok'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:90vw'; document.body.appendChild(d); setTimeout(() => d.remove(), ko ? 7000 : 3500); }
   const fermer = () => { $modal.innerHTML = ''; };
@@ -38,11 +38,11 @@
           tok = await rpc('admin_connexion', {mdp});
           if (!tok) throw new Error('Mot de passe incorrect.');
         }
-        sessionStorage.setItem('ag_admin', tok); demarrer();
+        localStorage.setItem('ag_admin', tok); demarrer();
       } catch (e) { ecranConnexion(e.message); }
     };
   }
-  document.getElementById('sortir').onclick = async () => { await rpc('admin_deconnexion', {tok}).catch(() => {}); sessionStorage.removeItem('ag_admin'); tok = null; ecranConnexion(); };
+  document.getElementById('sortir').onclick = async () => { await rpc('admin_deconnexion', {tok}).catch(() => {}); localStorage.removeItem('ag_admin'); tok = null; ecranConnexion(); };
 
   // ---------------------------------------------------------------- squelette
   const ONGLETS = [['bord', 'Tableau de bord'], ['membres', 'Adhérents'], ['convoc', 'Convocations'], ['rappels', 'Rappels'], ['reglages', 'Réglages'], ['journal', 'Journal']];
@@ -78,6 +78,8 @@
         <div><b>${a.length}</b>adhérents</div><div><b>${avec.length}</b>avec e-mail</div><div><b>${a.length - avec.length}</b>sans e-mail (courrier)</div>
         <div><b>${conv.length}</b>convoqués</div><div><b>${vus.length}</b>ont ouvert leur page</div></div></section>
       <section class="carte"><h2>Étapes</h2>${etapes.map(([ok, t]) => `<p style="padding:5px 0">${ok ? '✅' : '⬜'} ${esc(t)}</p>`).join('')}</section>
+      <section class="carte"><h2>Le jour de l’assemblée</h2><p class="petit muted">Mêmes identifiants que cette administration.</p>
+        <div class="ligne" style="margin-top:8px"><a class="btn" href="accueil.html">Accueil (émargement, pouvoirs)</a><a class="btn" href="seance.html">Régie (votes, questions, écran)</a><a class="btn" href="pupitre.html">Pupitre du président</a><a class="btn clair" href="pv.html">Procès-verbal</a></div></section>
       <section class="carte"><h2>Liens utiles</h2><p class="petit">Page générale de l’assemblée (compte à rebours) : <a href="${esc(C.base)}" target="_blank" rel="noopener">${esc(C.base)}</a></p></section>`;
   }
 

@@ -76,15 +76,22 @@
     }
   }
 
+  const entree = /[?&]entree/.test(location.search);
   async function demarrer() {
     try {
       let membre = null, c;
+      if (entree && !jeton) return window.DIRECT.parCode();
       if (jeton) {
         membre = await rpc('page_membre', {j: jeton});
         if (!membre) { try { localStorage.removeItem('ag_jeton'); } catch (e) {} }
       }
       c = membre ? membre.config : await rpc('config_publique');
+      if (membre && (entree || ['accueil', 'seance'].includes(c.etat))) { clearInterval(window.__rebours); return window.DIRECT.demarrer(jeton, entree); }
       rendre(c, membre);
+      // Le jour J, la page bascule toute seule dès l'ouverture de l'accueil.
+      if (membre && !window.__veille) window.__veille = setInterval(async () => {
+        try { const x = await rpc('config_publique'); if (['accueil', 'seance'].includes(x.etat)) { clearInterval(window.__veille); clearInterval(window.__rebours); window.DIRECT.demarrer(jeton, false); } } catch (e) {}
+      }, 60000);
     } catch (e) {
       $page.innerHTML = `<div class="carte"><h2>Page momentanément indisponible</h2><p class="muted">${esc(e.message)}</p><p style="margin-top:10px"><button class="btn" onclick="location.reload()">Réessayer</button></p></div>`;
     }

@@ -1,0 +1,239 @@
+// Régie : résolutions et votes, bulletins papier, questions, écran et diapositives, état de la séance, procès-verbal.
+(function () {
+  const {esc, C} = window.VOTE;
+  const S = window.SESSION, R = window.RESULTATS;
+  const $page = document.getElementById('page'), $modal = document.getElementById('modal');
+  let D = null, onglet = 'votes', pause = false;
+  const fermer = () => { $modal.innerHTML = ''; pause = false; };
+  const fmtH = iso => iso ? new Date(iso).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}) : '';
+  const ONGLETS = [['votes', 'Votes'], ['questions', 'Questions'], ['ecran', 'Écran et diapositives'], ['seance', 'Séance']];
+  const ETATS = {preparation: 'Préparation', accueil: 'Accueil ouvert', seance: 'Séance en cours', cloture: 'Séance close'};
+
+  function squelette() {
+    $page.innerHTML = `<section class="carte" id="bandeau"></section><nav class="onglets">${ONGLETS.map(([k, l]) => `<button data-o="${k}" class="${k === onglet ? 'actif' : ''}">${l}</button>`).join('')}</nav><div id="contenu"></div>`;
+    $page.querySelectorAll('nav button').forEach(b => b.onclick = () => { onglet = b.dataset.o; $page.querySelectorAll('nav button').forEach(x => x.classList.toggle('actif', x === b)); rendre(true); });
+  }
+  function bandeau() {
+    const q = D.quorum, e = D.config.etat;
+    document.getElementById('bandeau').innerHTML = `<div class="ligne" style="justify-content:space-between"><div><h2 style="margin:0">${esc(ETATS[e] || e)}</h2>
+      <p class="petit muted">${q.presents} présents · ${q.representes} représenté${q.representes > 1 ? 's' : ''} · <b>${q.voix} voix</b> · quorum ${q.seuil} ${q.atteint ? '✅' : '⏳'} · émargement ${q.clos ? '🔒 clôturé à ' + fmtH(q.clos) : 'ouvert'}</p></div>
+      <span class="pastille">${D.questions.filter(x => x.statut === 'attente').length} question(s) en attente</span></div>`;
+  }
+  // Ne pas redessiner pendant une saisie (champ actif) ou une fenêtre ouverte.
+  function rendre(force) {
+    if (!D) return; bandeau();
+    const c = document.getElementById('contenu');
+    if (!force && (pause || (c.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))) return;
+    // garde les volets ouverts, cases cochées et listes choisies d'un rafraîchissement à l'autre
+    const ouverts = new Set([...c.querySelectorAll('details[data-k][open]')].map(d => d.dataset.k));
+    const coches = new Set([...c.querySelectorAll('input[type=checkbox]:checked,input[type=radio]:checked')].map(i => (i.closest('[data-rid]') || {dataset: {}}).dataset.rid + i.name + ':' + i.value));
+    const listes = Object.fromEntries([...c.querySelectorAll('select[name]')].map(x => [(x.closest('[data-rid]') || {dataset: {}}).dataset.rid + x.name, x.value]));
+    const avant = c.innerHTML !== '';
+    ({votes, questions, ecran, seance})[onglet](c);
+    if (avant && !force) {
+      c.querySelectorAll('details[data-k]').forEach(d => { if (ouverts.has(d.dataset.k)) d.open = true; });
+      c.querySelectorAll('input[type=checkbox],input[type=radio]').forEach(i => { const k = (i.closest('[data-rid]') || {dataset: {}}).dataset.rid + i.name + ':' + i.value; if (coches.has(k)) i.checked = true; });
+      c.querySelectorAll('select[name]').forEach(x => { const k = (x.closest('[data-rid]') || {dataset: {}}).dataset.rid + x.name; if (listes[k]) x.value = listes[k]; });
+    }
+  }
+  async function charger() { try { D = await S.appel('admin_seance'); if (!document.getElementById('bandeau')) squelette(); rendre(); } catch (e) {} }
+  async function act(fn, args, ok) { const r = await S.faire(fn, args, ok); await charger(); rendre(true); return r; }
+
+  // ---------------------------------------------------------------- votes
+  function blocResultat(r) {
+    const res = r.resultats;
+    if (r.type === 'simple') {
+      const s = R.simple(res);
+      return `<p style="margin-top:8px"><b>${s.adoptee ? '✅ Adoptée' : '❌ Rejetée'}</b> · Pour ${s.pour} · Contre ${s.contre} · Abstention ${s.abst} · ${s.bulletins} bulletin(s)</p>`;
+    }
+    const e = R.election(res, r.nb_choix);
+    return `<ol style="margin:8px 0 0;padding-left:20px">${e.classement.map(o => `<li>${esc(o.libelle)} : <b>${o.voix}</b>${o.elu ? ' · élu(e)' : ''}${o.egalite ? ' · égalité' : ''}</li>`).join('')}</ol>
+      <p class="petit muted">${e.bulletins} bulletin(s) dont ${e.blancs} blanc(s)${e.egalite ? ' · égalité pour le dernier siège : à départager' : ''}</p>`;
+  }
+  function choixHtml(r, nomChamp) {
+    const max = r.type === 'simple' ? 1 : r.nb_choix;
+    return r.resultats.options.map(o => `<label style="display:inline-flex;gap:6px;align-items:center;margin:4px 10px 4px 0"><input type="${max === 1 ? 'radio' : 'checkbox'}" name="${nomChamp}" value="${o.id}">${esc(o.libelle)}</label>`).join('');
+  }
+  const lireChoix = (scope, nomChamp) => [...scope.querySelectorAll(`[name="${nomChamp}"]:checked`)].map(x => +x.value);
+
+  function votes(c) {
+    const rs = D.resolutions;
+    c.innerHTML = `<section class="carte"><div class="ligne" style="justify-content:space-between"><h2 style="margin:0">Résolutions et votes</h2>
+      <div class="ligne"><button class="btn petit" id="nouv">+ Nouvelle résolution</button><button class="btn clair petit" id="essai">+ Vote d’essai</button>${rs.length ? '' : '<button class="btn clair petit" id="odj">Préparer depuis l’ordre du jour</button>'}</div></div>
+      ${rs.length ? '' : '<p class="muted petit" style="margin-top:10px">Aucune résolution : préparez-les avant l’assemblée.</p>'}
+      <div id="lv">${rs.map(r => carteVote(r)).join('')}</div></section>`;
+    document.getElementById('nouv').onclick = () => edition({type: 'simple', secret: false});
+    document.getElementById('essai').onclick = () => act('admin_resolution_enregistrer', {r: {titre: 'Votre téléphone est-il prêt ?', description: 'Vote d’essai, non comptabilisé', type: 'simple', secret: true, essai: true, ordre: 0}}, 'Vote d’essai ajouté');
+    const odj = document.getElementById('odj'); if (odj) odj.onclick = preparerOdj;
+    c.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
+      const id = +b.dataset.id, a = b.dataset.act, r = rs.find(x => x.id === id);
+      if (a === 'modifier') return edition(r);
+      if (a === 'supprimer') return confirm('Supprimer « ' + r.titre + ' » ?') && act('admin_resolution_supprimer', {i: id}, 'Supprimée');
+      if (a === 'secret') return act('admin_resolution_secret', {i: id, secret: !r.secret}, r.secret ? 'Vote nominatif' : 'Scrutin secret');
+      if (a === 'zero') return confirm('Remettre ce vote à zéro ? Les bulletins déjà reçus seront effacés.') && act('admin_resolution_statut', {i: id, statut: 'brouillon'}, 'Vote remis à zéro');
+      if (a === 'clos' && r.bulletins < r.voix_attendues && !confirm(`${r.voix_attendues - r.bulletins} voix n’ont pas encore voté. Clôturer quand même ?`)) return;
+      if (a === 'afficher') return act('admin_ecran', {vue: {vue: 'resultat', resolution_id: id}}, 'Résultat affiché à l’écran');
+      act('admin_resolution_statut', {i: id, statut: a}, {annonce: 'Vote annoncé sur les téléphones', ouvert: 'Vote ouvert', clos: 'Vote clos'}[a]);
+    });
+    // bulletins papier
+    c.querySelectorAll('[data-papn]').forEach(b => b.onclick = async () => {
+      const id = +b.dataset.papn, box = b.closest('.vote-carte'), mid = +box.querySelector('[name="papn_m"]').value;
+      if (!mid) return S.toast('Choisissez l’adhérent.', true);
+      act('admin_papier_nominatif', {rid: id, i: mid, choix: lireChoix(box, 'papn_c')}, 'Bulletin papier enregistré');
+    });
+    c.querySelectorAll('[data-papd]').forEach(b => b.onclick = () => {
+      const id = +b.dataset.papd, box = b.closest('.vote-carte'), ids = [...box.querySelectorAll('[name="papd"]:checked')].map(x => +x.value);
+      if (!ids.length) return S.toast('Cochez les adhérents qui ont déposé un bulletin.', true);
+      act('admin_papier_deposants', {rid: id, ids}, ids.length + ' déposant(s) noté(s) : saisissez maintenant les bulletins');
+    });
+    c.querySelectorAll('[data-papb]').forEach(b => b.onclick = () => {
+      const id = +b.dataset.papb, box = b.closest('.vote-carte'), r = rs.find(x => x.id === id), ch = lireChoix(box, 'papb_c');
+      if (r.type === 'simple' && ch.length !== 1) return S.toast('Choisissez la réponse du bulletin.', true);
+      act('admin_papier_bulletin', {rid: id, choix: ch}, 'Bulletin saisi');
+    });
+  }
+  function carteVote(r) {
+    const tags = `<span class="tag">${r.essai ? 'essai' : r.type === 'simple' ? 'résolution' : 'élection · ' + r.nb_choix + ' siège(s)'}</span> <span class="tag">${r.secret ? '🔒 secret' : 'nominatif'}</span>`;
+    let actions = '', detail = '';
+    if (r.statut === 'brouillon') actions = `<button class="btn clair petit" data-act="modifier" data-id="${r.id}">Modifier</button><button class="btn clair petit" data-act="secret" data-id="${r.id}">${r.secret ? 'Passer en nominatif' : 'Passer en secret'}</button>
+      <button class="btn orange petit" data-act="annonce" data-id="${r.id}">Annoncer</button><button class="btn petit" data-act="ouvert" data-id="${r.id}">Ouvrir le vote</button><button class="btn clair petit" data-act="supprimer" data-id="${r.id}">Supprimer</button>`;
+    if (r.statut === 'annonce') { actions = `<button class="btn petit" data-act="ouvert" data-id="${r.id}">Ouvrir le vote</button><button class="btn clair petit" data-act="secret" data-id="${r.id}">${r.secret ? 'Passer en nominatif' : 'Passer en secret'}</button><button class="btn clair petit" data-act="zero" data-id="${r.id}">Annuler l’annonce</button>`;
+      detail = `<p class="petit" style="margin-top:6px">Demandes de scrutin secret : <b>${r.demandes}</b> (un quart des présents suffit).</p>`; }
+    if (r.statut === 'ouvert') {
+      const pct = r.voix_attendues ? Math.round(r.bulletins / r.voix_attendues * 100) : 0, rest = r.restants || [], papier = rest.filter(x => x.sans_telephone);
+      actions = `<button class="btn rouge petit" data-act="clos" data-id="${r.id}">Clore le vote</button>`;
+      detail = `<div class="barre" style="margin-top:10px"><div style="width:${pct}%"></div></div><p class="petit" style="margin-top:4px"><b>${r.bulletins} / ${r.voix_attendues}</b> voix exprimées</p>
+        ${rest.length ? `<details data-k="rest${r.id}" style="margin-top:6px"><summary class="petit">Reste à voter (${rest.length})</summary><p class="petit muted">${rest.map(x => esc(x.nom) + (x.sans_telephone ? ' 📝' : '')).join(' · ')}</p></details>` : ''}
+        <details data-k="pap${r.id}" style="margin-top:6px" ${papier.length || r.papier_saisis < r.papier_attendus ? 'open' : ''}><summary class="petit"><b>Bulletins papier</b>${papier.length ? ` (${papier.length} adhérent(s) sans téléphone)` : ''}</summary>
+        ${!r.secret ? `<div class="ligne" style="margin-top:6px"><select name="papn_m" style="border:1px solid #D0D5DD;border-radius:8px;padding:6px"><option value="">Adhérent…</option>${rest.map(x => `<option value="${x.id}">${esc(x.nom)}</option>`).join('')}</select></div>
+            <div>${choixHtml(r, 'papn_c')}</div><button class="btn petit" data-papn="${r.id}">Enregistrer ce bulletin</button>`
+          : `<p class="petit" style="margin-top:6px">1. Cochez qui a déposé un bulletin dans l’urne :</p><div>${rest.map(x => `<label style="display:inline-flex;gap:6px;margin:3px 10px 3px 0"><input type="checkbox" name="papd" value="${x.id}" ${x.sans_telephone ? 'checked' : ''}>${esc(x.nom)}</label>`).join('')}</div>
+            <button class="btn clair petit" data-papd="${r.id}">Noter les déposants</button>
+            <p class="petit" style="margin-top:8px">2. Saisissez chaque bulletin de l’urne, sans nom (${r.papier_saisis} / ${r.papier_attendus}) :</p><div>${choixHtml(r, 'papb_c')}</div>
+            <button class="btn petit" data-papb="${r.id}" ${r.papier_saisis >= r.papier_attendus ? 'disabled' : ''}>Saisir ce bulletin</button>`}</details>`;
+    }
+    if (r.statut === 'clos') { actions = `<button class="btn clair petit" data-act="afficher" data-id="${r.id}">Afficher à l’écran</button><button class="btn clair petit" data-act="zero" data-id="${r.id}">Remettre à zéro</button>`;
+      detail = blocResultat(r) + `<p class="petit muted">Ouvert à ${fmtH(r.ouvert_le)}, clos à ${fmtH(r.clos_le)}</p>`; }
+    return `<div class="vote-carte ${r.statut}" data-rid="${r.id}"><div class="ligne" style="justify-content:space-between"><div><b>${r.essai ? '' : r.ordre + '. '}${esc(r.titre)}</b> ${tags}</div>
+      <span class="pastille ${r.statut === 'clos' ? 'ok' : r.statut === 'ouvert' ? 'ok' : ''}">${{brouillon: 'à venir', annonce: 'annoncé', ouvert: 'vote en cours', clos: 'clos'}[r.statut]}</span></div>
+      ${r.description ? `<p class="petit muted">${esc(r.description)}</p>` : ''}${detail}<div class="ligne" style="margin-top:8px">${actions}</div></div>`;
+  }
+  function edition(r) {
+    pause = true;
+    const cands = r.id && r.type === 'election' ? r.resultats.options.map(o => o.libelle).join('\n') : '';
+    $modal.innerHTML = `<div class="modal"><form class="carte" id="fe" style="max-width:560px"><h2>${r.id ? 'Modifier' : 'Nouvelle'} résolution</h2>
+      <label class="champ" style="margin-top:10px">Titre<input name="titre" value="${esc(r.titre || '')}" required></label>
+      <label class="champ" style="margin-top:10px">Texte de la résolution (facultatif)<textarea name="description" rows="3">${esc(r.description || '')}</textarea></label>
+      <div class="grille2" style="margin-top:10px"><label class="champ">Type<select name="type"><option value="simple">Pour / Contre / Abstention</option><option value="election" ${r.type === 'election' ? 'selected' : ''}>Élection (candidats)</option></select></label>
+      <label class="champ">Ordre<input name="ordre" type="number" value="${r.ordre != null ? r.ordre : ''}"></label></div>
+      <div id="el" ${r.type === 'election' ? '' : 'hidden'}><label class="champ" style="margin-top:10px">Nombre de sièges (choix possibles par bulletin)<input name="nb_choix" type="number" min="1" value="${r.nb_choix || 1}"></label>
+      <label class="champ" style="margin-top:10px">Candidats (un par ligne)<textarea name="candidats" rows="6">${esc(cands)}</textarea></label></div>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" name="secret" ${r.secret ? 'checked' : ''}> Scrutin secret</label>
+      <div class="ligne" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn clair" id="an">Annuler</button><button class="btn">Enregistrer</button></div></form></div>`;
+    const f = document.getElementById('fe');
+    f.type.onchange = () => { document.getElementById('el').hidden = f.type.value !== 'election'; if (f.type.value === 'election') f.secret.checked = true; };
+    document.getElementById('an').onclick = fermer;
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const ok = await S.faire('admin_resolution_enregistrer', {r: {id: r.id || null, titre: f.titre.value, description: f.description.value, type: f.type.value,
+        ordre: f.ordre.value === '' ? null : +f.ordre.value, nb_choix: +f.nb_choix.value || 1, secret: f.secret.checked,
+        candidats: f.candidats.value.split('\n').map(x => x.trim()).filter(Boolean)}}, 'Enregistré');
+      if (ok) { fermer(); await charger(); rendre(true); }
+    };
+  }
+  async function preparerOdj() {
+    if (!confirm('Créer les résolutions à partir de l’ordre du jour ? Vous pourrez ensuite les modifier (candidats de l’élection, textes…).')) return;
+    const odj = D.config.odj || []; let ordre = 0;
+    for (const p of odj) {
+      if (/questions diverses/i.test(p)) continue;
+      if (/^les projets/i.test(p)) continue;
+      ordre++;
+      const el = /élection|election/i.test(p);
+      await S.appel('admin_resolution_enregistrer', {r: {titre: p.replace(/ et approbation$/i, '').replace(/^Rapport/, 'Approbation du rapport').replace(/^Budget/, 'Approbation du budget'),
+        type: el ? 'election' : 'simple', secret: /conseil d’administration/i.test(p), ordre, nb_choix: el ? (/vérificateurs/i.test(p) ? 2 : 5) : 1,
+        candidats: el ? ['Candidat 1', 'Candidat 2'] : []}}).catch(e => S.toast(e.message, true));
+    }
+    S.toast('Résolutions créées : complétez les candidats des élections'); await charger(); rendre(true);
+  }
+
+  // ---------------------------------------------------------------- questions
+  function questions(c) {
+    const qs = D.questions, ouverte = !!D.config.parole_ouverte;
+    c.innerHTML = `<section class="carte"><div class="ligne" style="justify-content:space-between"><h2 style="margin:0">Questions des adhérents</h2>
+        <button class="btn ${ouverte ? 'clair' : 'orange'} petit" id="parole">${ouverte ? 'Fermer la parole' : 'Ouvrir la parole (questions diverses)'}</button></div>
+      <p class="petit muted" style="margin-top:6px">Les adhérents posent leurs questions à tout moment ; la parole est donnée aux questions diverses. Notez ici la réponse apportée : elle figurera au procès-verbal.</p>
+      <div id="lq">${qs.length ? qs.map(q => `<div class="vote-carte ${q.statut === 'parole' ? 'ouvert' : ''}"><div class="ligne" style="justify-content:space-between"><div><b>${esc(q.auteur || 'Question de la salle')}</b> <span class="tag">${esc(q.theme)}</span></div>
+          <span class="pastille ${q.statut === 'traitee' ? 'ok' : q.statut === 'parole' ? 'att' : ''}">${{attente: 'en attente', parole: '🎤 a la parole', traitee: 'traitée'}[q.statut]}</span></div>
+          <p style="margin:6px 0">${esc(q.texte)}</p>
+          <label class="champ">Réponse apportée<textarea rows="2" data-rep="${q.id}">${esc(q.reponse)}</textarea></label>
+          <div class="ligne" style="margin-top:6px">${q.statut === 'attente' ? `<button class="btn petit" data-par="${q.id}" ${ouverte ? '' : 'disabled'}>Donner la parole</button>` : ''}
+          ${q.statut !== 'traitee' ? `<button class="btn clair petit" data-tr="${q.id}">Marquer traitée</button>` : ''}<button class="btn clair petit" data-sv="${q.id}">Enregistrer la réponse</button></div></div>`).join('') : '<p class="muted petit" style="margin-top:10px">Aucune question pour l’instant.</p>'}</div></section>
+      <form class="carte" id="fq"><h3>Ajouter une question posée oralement</h3><div class="grille2" style="margin-top:8px"><label class="champ">Auteur<input name="auteur"></label><label class="champ">Thème<input name="theme"></label></div>
+      <label class="champ" style="margin-top:8px">Question<textarea name="texte" rows="2" required></textarea></label><p style="margin-top:8px"><button class="btn clair">Ajouter</button></p></form>`;
+    document.getElementById('parole').onclick = () => act('admin_parole', {ouverte: !ouverte}, ouverte ? 'Parole fermée' : 'Parole ouverte : l’écran affiche les questions');
+    c.querySelectorAll('[data-par]').forEach(b => b.onclick = () => act('admin_question', {i: +b.dataset.par, statut: 'parole', reponse: null}, 'Parole donnée'));
+    c.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => act('admin_question', {i: +b.dataset.tr, statut: 'traitee', reponse: c.querySelector(`[data-rep="${b.dataset.tr}"]`).value}, 'Question traitée'));
+    c.querySelectorAll('[data-sv]').forEach(b => b.onclick = () => act('admin_question', {i: +b.dataset.sv, statut: null, reponse: c.querySelector(`[data-rep="${b.dataset.sv}"]`).value}, 'Réponse enregistrée'));
+    const f = document.getElementById('fq');
+    f.onsubmit = e => { e.preventDefault(); act('admin_question_ajouter', {auteur: f.auteur.value, theme: f.theme.value, texte: f.texte.value}, 'Question ajoutée'); };
+  }
+
+  // ---------------------------------------------------------------- écran et diapositives
+  async function ecran(c) {
+    const cle = D.config.ecran_cle, lien = C.base + 'ecran.html#k=' + cle, vue = (D.config.ecran || {}).vue;
+    const VUES = [['diapo', 'Diapositives'], ['rebours', 'Compte à rebours'], ['quorum', 'Quorum'], ['vote', 'Vote en cours'], ['questions', 'Questions'], ['bilan', 'Bilan des votes'], ['titre', 'Titre de l’AG']];
+    c.innerHTML = `<section class="carte"><h2>Écran de la salle</h2><p class="petit">Sur le PC relié au vidéoprojecteur, ouvrez ce lien en plein écran (touche F11) :</p>
+      <p class="petit" style="word-break:break-all;margin:6px 0"><a href="${esc(lien)}" target="_blank" rel="noopener">${esc(lien)}</a></p>
+      <div class="ligne"><button class="btn clair petit" id="cp">Copier le lien</button><button class="btn clair petit" id="nk">Nouveau lien (l’ancien ne marche plus)</button></div>
+      <h3 style="margin-top:14px">Afficher</h3><div class="ligne" style="margin-top:6px">${VUES.map(([k, l]) => `<button class="btn ${vue === k ? '' : 'clair'} petit" data-vue="${k}">${l}</button>`).join('')}</div></section>
+      <section class="carte"><h2>Diapositives</h2><p class="petit">Enregistrez votre PowerPoint en PDF (Fichier > Exporter > PDF), puis choisissez-le ici. Chaque page devient une diapositive pilotée depuis le pupitre.</p>
+      <p class="petit muted" style="margin-top:6px">${D.diapos.length} diapositive(s) chargée(s).</p>
+      <div class="ligne" style="margin-top:8px"><input type="file" id="pdf" accept="application/pdf"></div><div id="prog" style="margin-top:8px"></div></section>`;
+    document.getElementById('cp').onclick = () => navigator.clipboard.writeText(lien).then(() => S.toast('Lien copié'));
+    document.getElementById('nk').onclick = async () => { if (confirm('Créer un nouveau lien d’écran ?')) { await S.faire('admin_ecran_cle', {nouvelle: true}, 'Nouveau lien créé'); await charger(); rendre(true); } };
+    c.querySelectorAll('[data-vue]').forEach(b => b.onclick = () => act('admin_ecran', {vue: {vue: b.dataset.vue}}, 'Écran mis à jour'));
+    document.getElementById('pdf').onchange = e => e.target.files[0] && importerPdf(e.target.files[0]);
+  }
+  async function importerPdf(f) {
+    pause = true;
+    const prog = document.getElementById('prog');
+    try {
+      const BASE = new URL('vendor/pdfjs/', location.href).href;
+      const m = await import(BASE + 'pdf.min.js'); m.GlobalWorkerOptions.workerSrc = BASE + 'pdf.worker.min.js';
+      const doc = await m.getDocument({data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false, useWasm: false, standardFontDataUrl: BASE + 'polices/'}).promise;
+      if (!confirm(`Remplacer les diapositives actuelles par les ${doc.numPages} pages de ce PDF ?`)) { pause = false; return; }
+      await S.appel('admin_diapos_vider');
+      for (let n = 1; n <= doc.numPages; n++) {
+        prog.innerHTML = `<div class="barre"><div style="width:${Math.round(n / doc.numPages * 100)}%"></div></div><p class="petit">Diapositive ${n} / ${doc.numPages}…</p>`;
+        const pg = await doc.getPage(n), v0 = pg.getViewport({scale: 1}), k = 1600 / v0.width, v = pg.getViewport({scale: k});
+        const cv = document.createElement('canvas'); cv.width = Math.round(v.width); cv.height = Math.round(v.height);
+        await pg.render({canvasContext: cv.getContext('2d'), viewport: v}).promise;
+        await S.appel('admin_diapo_ajouter', {ordre: n, image: cv.toDataURL('image/jpeg', 0.82)});
+      }
+      prog.innerHTML = `<div class="alerte ok">${doc.numPages} diapositive(s) chargée(s).</div>`;
+    } catch (e) { prog.innerHTML = `<div class="alerte ko">${esc(e.message)}</div>`; }
+    pause = false; await charger();
+  }
+
+  // ---------------------------------------------------------------- séance
+  function seance(c) {
+    const e = D.config.etat;
+    c.innerHTML = `<section class="carte"><h2>État de l’assemblée</h2><p class="petit muted">Les téléphones des adhérents basculent automatiquement selon cet état.</p>
+      <div class="etapes" style="margin-top:10px">${[['preparation', 'Préparation', 'Les adhérents voient le compte à rebours.'], ['accueil', 'Accueil ouvert', 'Les téléphones passent en mode émargement (arrivée, signature).'],
+        ['seance', 'Séance en cours', 'Votes et questions sur les téléphones.'], ['cloture', 'Séance close', 'Fin de l’assemblée : les téléphones affichent un remerciement.']]
+        .map(([k, l, t]) => `<div class="etape" style="${e === k ? 'outline:3px solid #7FD6A5' : ''}"><i>${e === k ? '✔' : '·'}</i><div style="flex:1"><b>${l}</b><br><span class="petit muted">${t}</span></div>${e === k ? '' : `<button class="btn petit" data-etat="${k}">Passer à cet état</button>`}</div>`).join('')}</div></section>
+      <section class="carte"><h2>Documents</h2><div class="ligne" style="margin-top:6px"><a class="btn" href="pv.html" target="_blank">Procès-verbal</a><a class="btn clair" href="pv.html#emargement" target="_blank">Feuille d’émargement</a></div></section>
+      <section class="carte"><h2>Répétition</h2><p class="petit">Remet la séance à zéro (présences, signatures, pouvoirs, votes, questions) sans toucher aux adhérents ni aux résolutions. À faire après la répétition, avant le jour J.</p>
+        <p style="margin-top:8px"><button class="btn clair" id="zero">Remettre la séance à zéro</button></p></section>
+      <section class="carte"><h2>Après l’assemblée</h2><p class="petit">Une fois le procès-verbal et la feuille d’émargement imprimés en PDF et archivés : effacement des signatures, e-mails, liens personnels et votes nominatifs. Irréversible.</p>
+        <p style="margin-top:8px"><button class="btn rouge" id="purge">Effacer les données personnelles</button></p>${D.config.purge ? `<p class="alerte ok" style="margin-top:8px">Données effacées le ${new Date(D.config.purge).toLocaleString('fr-FR')}.</p>` : ''}</section>`;
+    c.querySelectorAll('[data-etat]').forEach(b => b.onclick = () => {
+      const k = b.dataset.etat; if (k === 'cloture' && !confirm('Clore la séance ?')) return;
+      act('admin_etat_seance', {etat: k}, 'État : ' + ETATS[k]);
+    });
+    document.getElementById('zero').onclick = () => { const t = prompt('Tapez REMETTRE A ZERO pour confirmer :'); if (t) act('admin_reinitialiser_seance', {confirmation: t.trim().toUpperCase()}, 'Séance remise à zéro'); };
+    document.getElementById('purge').onclick = () => { const t = prompt('Avez-vous archivé le procès-verbal et la feuille d’émargement ? Tapez PURGER pour confirmer :'); if (t) act('admin_purger', {confirmation: t.trim().toUpperCase()}, 'Données personnelles effacées'); };
+  }
+
+  S.exiger($page, () => { charger(); setInterval(charger, 3000); });
+})();
