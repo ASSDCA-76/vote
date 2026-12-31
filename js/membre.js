@@ -37,6 +37,8 @@
 
     const menu = (c.diner_menu || []), lab = ['Entrée', 'Plat', 'Dessert'];
     document.body.classList.add('vitrine');
+    const diapos = `<div class="diapos" aria-hidden="true">${[1, 2, 3, 4, 5, 6].map(i => `<img src="img/carrousel/${i}.webp" alt=""${i === 1 ? ' class="on"' : ' loading="lazy"'}>`).join('')}</div>`;
+    haut = haut.replace('<section class="rebours">', '<section class="rebours">' + diapos);
     $page.innerHTML = haut + `<div class="grille">
       ${membre ? '' : `<div class="carte encadre petit">Cette page est la page générale de l’assemblée. Pour retrouver votre page personnelle, scannez le QR code de votre convocation.</div>`}
       <section class="carte"><h2>Le rendez-vous</h2>
@@ -66,6 +68,11 @@
         <div class="ligne" style="margin-top:12px"><a class="btn clair" href="convocation.pdf" target="_blank" rel="noopener">📄 Convocation et formulaire de pouvoir</a></div></section>
       <p class="pied">Données personnelles : utilisées uniquement pour l’émargement, le vote et le procès-verbal de l’assemblée, puis effacées après archivage.<br>ASSDCA · 8 rue Léon Rogé, 76200 Dieppe</p></div>`;
 
+    clearInterval(window.__diapos);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      let n = 0; const l = document.querySelectorAll('.diapos img');
+      window.__diapos = setInterval(() => { l[n].classList.remove('on'); n = (n + 1) % l.length; l[n].classList.add('on'); }, 6000);
+    }
     if (!auj && !passe) {
       const maj = () => {
         const s = Math.max(0, Math.floor((d.getTime() - Date.now()) / 1000));
@@ -88,11 +95,11 @@
         if (!membre) { try { localStorage.removeItem('ag_jeton'); } catch (e) {} }
       }
       c = membre ? membre.config : await rpc('config_publique');
-      if (membre && (entree || ['accueil', 'seance'].includes(c.etat))) { clearInterval(window.__rebours); document.body.classList.remove('vitrine'); return window.DIRECT.demarrer(jeton, entree); }
+      if (membre && (entree || ['accueil', 'seance'].includes(c.etat))) { clearInterval(window.__rebours); clearInterval(window.__diapos); document.body.classList.remove('vitrine'); return window.DIRECT.demarrer(jeton, entree); }
       rendre(c, membre);
       // Le jour J, la page bascule toute seule dès l'ouverture de l'accueil.
       if (membre && !window.__veille) window.__veille = setInterval(async () => {
-        try { const x = await rpc('config_publique'); if (['accueil', 'seance'].includes(x.etat)) { clearInterval(window.__veille); clearInterval(window.__rebours); document.body.classList.remove('vitrine'); window.DIRECT.demarrer(jeton, false); } } catch (e) {}
+        try { const x = await rpc('config_publique'); if (['accueil', 'seance'].includes(x.etat)) { clearInterval(window.__veille); clearInterval(window.__rebours); clearInterval(window.__diapos); document.body.classList.remove('vitrine'); window.DIRECT.demarrer(jeton, false); } } catch (e) {}
       }, 60000);
     } catch (e) {
       $page.innerHTML = `<div class="carte"><h2>Page momentanément indisponible</h2><p class="muted">${esc(e.message)}</p><p style="margin-top:10px"><button class="btn" id="reessayer">Réessayer</button></p></div>`;
