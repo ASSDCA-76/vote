@@ -53,3 +53,25 @@ ol.odj{margin:0;padding-left:22px}ol.odj li{padding:3px 0}
 .ligne{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .encadre{background:#F1F4F4;border-left:5px solid #1C1C68;border-radius:10px;padding:12px 14px}
 .pied{text-align:center;font-size:12px;color:#5A5A7A;padding:10px}
+
+/* page publique et page personnelle : grande image de la Côte d'Albâtre, mise en page sur deux colonnes à partir de 900 px */
+body.vitrine .bandeau{position:absolute;top:0;left:0;right:0;z-index:2;background:transparent}
+body.vitrine .page{max-width:none;padding:0;gap:0}
+body.vitrine .rebours{position:relative;border-radius:0;min-height:min(86vh,640px);padding:96px 20px 40px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;
+  background:linear-gradient(180deg,rgba(20,20,79,.35),rgba(20,20,79,0) 35%,rgba(20,20,79,.6)),url(img/falaises.svg) 58% center/cover #1C1C68}
+body.vitrine .rebours h1{font-size:clamp(28px,6vw,52px);line-height:1.05;margin:10px 0 22px;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+body.vitrine .rebours .kick{font-size:13px}
+body.vitrine .chrono{max-width:520px;width:100%}
+body.vitrine .chrono div{text-align:center;background:rgba(20,20,79,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.18);padding:14px 4px}
+body.vitrine .chrono b{font-size:clamp(30px,6vw,46px)}
+body.vitrine .rebours .quand{font-size:17px;text-shadow:0 1px 10px rgba(0,0,0,.4)}
+.grille{max-width:1100px;margin:-28px auto 0;padding:0 14px 40px;display:grid;gap:14px;position:relative;z-index:1}
+.grille .encadre,.grille .pied{grid-column:1/-1}
+.grille .encadre{background:#fff;border-left-color:#7FD6A5}
+@media (min-width:900px){
+  body.vitrine .bandeau{padding:22px 40px}
+  body.vitrine .rebours{align-items:flex-start;text-align:left;padding:120px max(40px,calc((100vw - 1100px)/2 + 14px)) 70px;background-position:center}
+  body.vitrine .chrono{margin:0}
+  .grille{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:-40px}
+  .grille .carte{padding:24px}
+}
