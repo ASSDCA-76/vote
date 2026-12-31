@@ -10,6 +10,8 @@
   if (m) { jeton = m[1]; try { localStorage.setItem('ag_jeton', jeton); } catch (e) {} history.replaceState(null, '', location.pathname); }
   else { try { jeton = localStorage.getItem('ag_jeton'); } catch (e) {} }
 
+  const LOGOS = [['assdca.png', 'ASSDCA', 'Secours et sécurité civile'], ['solidaires.webp', 'Les Solidaires', 'Seconde main et réemploi'],
+    ['ecosse.webp', 'L’Écosse Solidaire', 'Boutique solidaire'], ['trouvailles.webp', 'Les Trouvailles de Valentin', 'Boutique solidaire']];
   const fmtDate = d => d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris'});
   const fmtHeure = d => d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris'}).replace(':', ' h ');
   const jourParis = d => d.toLocaleDateString('fr-CA', {timeZone: 'Europe/Paris'});
@@ -41,6 +43,8 @@
     haut = haut.replace('<section class="rebours">', '<section class="rebours">' + diapos);
     $page.innerHTML = haut + `<div class="grille">
       ${membre ? '' : `<div class="carte encadre petit">Cette page est la page générale de l’assemblée. Pour retrouver votre page personnelle, scannez le QR code de votre convocation.</div>`}
+      <section class="activites" aria-labelledby="act-t"><h2 id="act-t">Une association, plusieurs missions</h2>
+        <div class="defile"><div class="piste">${[0, 1].map(k => LOGOS.map(l => `<figure${k ? ' aria-hidden="true"' : ''}><span><img src="img/logos/${l[0]}" alt="${k ? '' : esc(l[1])}"></span><figcaption>${esc(l[2])}</figcaption></figure>`).join('')).join('')}</div></div></section>
       <section class="carte"><h2>Le rendez-vous</h2>
         <p><b>${esc(fmtDate(d))}</b> à <b>${esc(fmtHeure(d))}</b> · accueil à partir de ${esc(c.accueil)}</p>
         <p>${esc(c.lieu)}<br><span class="muted">${esc(c.adresse)}</span></p>
@@ -50,7 +54,7 @@
         </div></section>
       ${(c.odj || []).length ? `<section class="carte"><h2>Ordre du jour</h2><ol class="odj">${c.odj.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
         ${c.candidatures ? `<p class="petit muted" style="margin-top:10px">Candidatures au conseil d’administration : par courrier au Président, au plus tard le ${esc(c.candidatures)}.</p>` : ''}</section>`
-        : `<section class="carte"><h2>Ordre du jour</h2><p>L’ordre du jour figure dans la convocation envoyée à chaque adhérent.</p></section>`}
+        : ''}
       <section class="carte"><h2>Le jour J : un vote sur votre téléphone</h2>
         <div class="etapes">
           <div class="etape"><i>1</i><p><b>Avant de venir :</b> chargez votre téléphone et gardez votre convocation.</p></div>
