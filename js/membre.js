@@ -45,8 +45,9 @@
           <a class="btn clair petit" href="${ics(c, d)}" download="AG_ASSDCA.ics">📅 Ajouter à mon agenda</a>
           <a class="btn clair petit" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.lieu + ' ' + c.adresse)}" target="_blank" rel="noopener">📍 Itinéraire</a>
         </div></section>
-      <section class="carte"><h2>Ordre du jour</h2><ol class="odj">${(c.odj || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol>
-        ${c.candidatures ? `<p class="petit muted" style="margin-top:10px">Candidatures au conseil d’administration : par courrier au Président, au plus tard le ${esc(c.candidatures)}.</p>` : ''}</section>
+      ${(c.odj || []).length ? `<section class="carte"><h2>Ordre du jour</h2><ol class="odj">${c.odj.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+        ${c.candidatures ? `<p class="petit muted" style="margin-top:10px">Candidatures au conseil d’administration : par courrier au Président, au plus tard le ${esc(c.candidatures)}.</p>` : ''}</section>`
+        : `<section class="carte"><h2>Ordre du jour</h2><p>L’ordre du jour figure dans la convocation envoyée à chaque adhérent.</p></section>`}
       <section class="carte"><h2>Le jour J : un vote sur votre téléphone</h2>
         <div class="etapes">
           <div class="etape"><i>1</i><p><b>Avant de venir :</b> chargez votre téléphone et gardez votre convocation.</p></div>
